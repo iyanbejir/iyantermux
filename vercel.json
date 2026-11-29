@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/api/ytm-stream",
-      "destination": "http://danzz-market.danzzhost.web.id:2068/api/ytm-stream"
-    }
-  ]
-}
