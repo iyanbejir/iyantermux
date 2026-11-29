@@ -46,7 +46,9 @@ export default async function handler(req, res) {
   const duration = Number(req.query?.duration) || 0;
   res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
 
-  let found = title ? await lrclib(title, artist, duration) : null;
+  const manual = clean(req.query?.q);                     // pencarian manual dari kolom di menu lirik
+  let found = manual ? await lrclib(manual, '', duration) : (title ? await lrclib(title, artist, duration) : null);
+  if (!found && manual) found = await lrclib(manual, '', 0);
   if (!found && /^[\w-]{11}$/.test(id || '')) {          // cadangan: lirik bawaan YouTube Music (tanpa waktu)
     try {
       const [meta, body] = await song(id);
