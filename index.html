@@ -814,7 +814,10 @@
       if (pl !== activePlayer() || !pl.getAttribute('data-src')) return;
       errorStreak++;
       if (errorStreak >= getPlaylist().length) { errorStreak = 0; try { showToast('Semua lagu gagal dimuat', 'error'); } catch (e) {} return; }
-      try { showToast('Lagu gagal dimuat, lanjut ke berikutnya', 'error'); } catch (e) {}
+      const failed = getPlaylist()[currentIndex];
+      if (failed && failed.type === 'yt') {
+        fetch(failed.url, { headers: { Range: 'bytes=0-1' } }).then(r => r.ok ? '' : r.text()).catch(e => e.message).then(msg => { try { console.warn('[ytm-audio]', msg); showToast(('Gagal: ' + (msg || 'tidak diketahui')).slice(0, 90), 'error'); } catch (e) {} });
+      } else { try { showToast('Lagu gagal dimuat, lanjut ke berikutnya', 'error'); } catch (e) {} }
       nextTrack();
     });
   });
@@ -928,6 +931,7 @@
     return { id: it.vid, title: it.title, artist, dur };
   }
 
+  function lyricsKey(it) { return it ? (it.vid || it.url) : ''; }
   function lyricsBox() { return document.getElementById('lyr-body'); }
   function lyricsSetMsg(html) { const b = lyricsBox(); if (b) b.innerHTML = `<div class="lyr-msg">${html}</div>`; }
 
@@ -942,32 +946,51 @@
     }
   }
 
-  async function lyricsLoad() {
-    if (!document.getElementById('lyrics-menu')) return;
-    const it = getPlaylist()[currentIndex];
-    const t = document.getElementById('lyr-title'); if (t) t.textContent = it ? it.title : '';
-    const meta = lyricsMeta(it);
-    if (!meta) { lyricsSetMsg('Lirik hanya tersedia untuk lagu yang dicari lewat YouTube Music.<br>Cari lagunya di kolom pencarian, lalu buka lirik.'); return; }
-    if (lyricsCache[meta.id]) { lyricsRender(lyricsCache[meta.id]); return; }
-    const req = ++lyricsReq;
-    lyricsSetMsg('Mencari lirik…');
+  async function lyricsFetch(qs, key, req) {
     try {
-      const qs = new URLSearchParams({ id: meta.id, title: meta.title, artist: meta.artist, duration: String(meta.dur || '') });
       const r = await fetch(`${YTM_API}/api/ytm-lyrics?${qs}`);
       const j = await r.json();
       if (req !== lyricsReq) return;
       if (!j.ok) throw new Error(j.message || 'Lirik tidak ditemukan');
-      lyricsCache[meta.id] = j;
+      lyricsCache[key] = j;
       lyricsRender(j);
     } catch (e) {
-      if (req === lyricsReq) lyricsSetMsg('Lirik belum ditemukan untuk lagu ini.');
+      if (req === lyricsReq) lyricsSetMsg('Lirik belum ditemukan.<br>Coba cari manual di kolom atas (judul lagu / artis).');
     }
+  }
+
+  async function lyricsLoad() {
+    if (!document.getElementById('lyrics-menu')) return;
+    const it = getPlaylist()[currentIndex];
+    const key = lyricsKey(it);
+    const t = document.getElementById('lyr-title'); if (t) t.textContent = it ? it.title : '';
+    const inp = document.getElementById('lyr-q');
+    const meta = lyricsMeta(it);
+    if (inp && document.activeElement !== inp) inp.value = meta ? meta.title : '';
+    if (lyricsCache[key]) { lyricsRender(lyricsCache[key]); return; }
+    if (!meta) { lyricsSetMsg('Lagu ini belum punya lirik otomatis.<br>Ketik judul lagunya di kolom atas lalu tekan cari.'); return; }
+    const req = ++lyricsReq;
+    lyricsSetMsg('Mencari lirik…');
+    const qs = new URLSearchParams({ id: meta.id, title: meta.title, artist: meta.artist, duration: String(meta.dur || '') });
+    lyricsFetch(qs, key, req);
+  }
+
+  function lyricsManual() {
+    const q = (document.getElementById('lyr-q')?.value || '').trim();
+    if (!q) return;
+    const it = getPlaylist()[currentIndex];
+    const p = activePlayer();
+    const dur = p && p.duration && isFinite(p.duration) ? Math.round(p.duration) : 0;
+    const req = ++lyricsReq;
+    lyricsSetMsg('Mencari lirik…');
+    const qs = new URLSearchParams({ q, duration: String(dur || '') });
+    lyricsFetch(qs, lyricsKey(it), req);
   }
 
   function lyricsTick(force) {
     const box = lyricsBox(); if (!box) return;
     const it = getPlaylist()[currentIndex];
-    const data = it && it.vid && lyricsCache[it.vid];
+    const data = it && lyricsCache[lyricsKey(it)];
     if (!data || !data.synced) return;
     const p = activePlayer();
     const t = (p.currentTime || 0) + 0.25;
@@ -985,7 +1008,7 @@
 
   function lyricsSeek(i) {
     const it = getPlaylist()[currentIndex];
-    const data = it && it.vid && lyricsCache[it.vid];
+    const data = it && lyricsCache[lyricsKey(it)];
     if (!data || !data.synced || !data.synced[i]) return;
     try { activePlayer().currentTime = data.synced[i].t; } catch (e) {}
     lyricsTick(true);
@@ -1005,6 +1028,10 @@
         <div class="mp-grip"></div>
         <div class="mp-head"><h3>Lirik</h3><button class="mp-close" onclick="closeLyrics()" aria-label="Tutup">&times;</button></div>
         <div id="lyr-title" class="mp-title" style="margin-bottom:10px;"></div>
+        <div class="ytm-search" style="margin-bottom:10px;">
+          <input id="lyr-q" type="search" placeholder="Cari lirik: judul lagu / artis" onkeydown="if(event.key==='Enter')lyricsManual()">
+          <button class="ytm-b" onclick="lyricsManual()" aria-label="Cari lirik"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
+        </div>
         <div id="lyr-body" class="lyr-body" data-lenis-prevent></div>
       </div>`;
     document.body.appendChild(wrap);
