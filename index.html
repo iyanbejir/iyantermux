@@ -338,21 +338,6 @@
   /* ═════════ PERF: blur lebih ringan (penyebab lag di HP) ═════════ */
   .wanz-card, .glass, .bg-card { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
-  /* ═════════ LIRIK ═════════ */
-  .mp-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
-  .mp-tabs button { flex: 1; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--gt); color: var(--text-color); font-size: 12px; font-weight: 700; opacity: .7; }
-  .mp-tabs button.on { background: var(--btn-bg); color: var(--btn-text); opacity: 1; border-color: transparent; }
-  .ly-box { position: relative; max-height: 36dvh; overflow-y: auto; padding: 6px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  .ly-box::-webkit-scrollbar { display: none; }
-  .ly-line { font-size: 18px; font-weight: 800; line-height: 1.35; padding: 7px 4px; opacity: .35; transition: opacity .25s, transform .25s; transform-origin: left center; cursor: pointer; }
-  .ly-line.on { opacity: 1; transform: scale(1.04); }
-  .ly-plain { white-space: pre-wrap; font-size: 15px; font-weight: 600; line-height: 1.7; opacity: .9; padding: 4px; }
-  .ly-msg { font-size: 13px; opacity: .7; text-align: center; padding: 26px 8px; line-height: 1.6; }
-  .ly-src { font-size: 10px; opacity: .5; text-align: center; padding: 10px 0 2px; }
-  .ly-search { display: flex; gap: 6px; margin-bottom: 8px; }
-  .ly-search input { flex: 1; min-width: 0; height: 36px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--gt); color: inherit; padding: 0 12px; font-size: 12px; outline: none; }
-  .ly-search input::placeholder { color: inherit; opacity: .5; }
-
   /* ═════════ LENIS ═════════ */
   .lenis.lenis-smooth { scroll-behavior: auto !important; }
   .lenis.lenis-stopped { overflow: hidden; }
@@ -624,9 +609,6 @@
     navigator.mediaSession.setActionHandler('pause', () => toggleMusic());
     navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
     navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
-    try { navigator.mediaSession.setActionHandler('seekto', (d) => { const p = activePlayer(); if (d && d.seekTime != null) { try { p.currentTime = d.seekTime; } catch (e) {} } }); } catch (e) {}
-    try { navigator.mediaSession.setActionHandler('seekbackward', (d) => { const p = activePlayer(); try { p.currentTime = Math.max(0, p.currentTime - ((d && d.seekOffset) || 10)); } catch (e) {} }); } catch (e) {}
-    try { navigator.mediaSession.setActionHandler('seekforward', (d) => { const p = activePlayer(); try { p.currentTime = p.currentTime + ((d && d.seekOffset) || 10); } catch (e) {} }); } catch (e) {}
   }
   updateMediaSession(MUSIC_TRACKS[0]); // set dari awal, jangan nunggu next/prev dulu
 
@@ -782,14 +764,62 @@
   }
   setInterval(() => syncBannerVideo(false), 1000);
 
-  // ── Lagu YouTube Music diputar lewat <audio> biasa (stream via /api/ytm-audio).
-  //    Elemen <audio> yang SAMA dipakai untuk semua lagu supaya lanjut otomatis tetap jalan
-  //    saat layar mati / aplikasi di latar belakang (iframe YouTube tidak bisa begitu). ──
-  const ytShim = bgMusic;
-  ytShim.ensure = function () {};
+  // ── Pemutar YouTube resmi (IFrame API) dibungkus agar dipakai seperti <audio> ──
+  const ytShim = (() => {
+    const L = {}, A = {};
+    let yp = null, ready = false, loading = false, vid = '', loadedId = '', want = false, st = -1;
+    const emit = t => (L[t] || []).slice().forEach(f => { try { f(); } catch (e) {} });
+    function build() {
+      const w = document.createElement('div');
+      w.style.cssText = 'position:fixed;left:-400px;bottom:0;width:220px;height:220px;opacity:.01;pointer-events:none;z-index:-1';
+      w.innerHTML = '<div id="yt-host"></div>';
+      document.body.appendChild(w);
+      yp = new YT.Player('yt-host', {
+        width: 220, height: 220,
+        playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, origin: location.origin },
+        events: {
+          onReady: () => { ready = true; if (vid) { loadedId = vid; want ? yp.loadVideoById(vid) : yp.cueVideoById(vid); } },
+          onStateChange: e => { st = e.data; if (st === 1) { emit('loadedmetadata'); emit('play'); } else if (st === 2) emit('pause'); else if (st === 0) emit('ended'); },
+          onError: () => emit('error')
+        }
+      });
+      setInterval(() => { if (st === 1) emit('timeupdate'); }, 500);
+    }
+    function ensure() {
+      if (yp || loading) return; loading = true;
+      if (window.YT && window.YT.Player) return build();
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) { try { prev(); } catch (e) {} } build(); };
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+    }
+    return {
+      ensure, load() {},
+      readyState: 4,
+      addEventListener(t, f) { (L[t] = L[t] || []).push(f); },
+      getAttribute(k) { return A[k] || null; },
+      setAttribute(k, v) { A[k] = v; },
+      set src(u) { vid = String(u || '').replace(/^yt:/, ''); st = -1; ensure(); if (ready) { loadedId = vid; yp.loadVideoById(vid); } },
+      get currentTime() { return ready && yp.getCurrentTime ? yp.getCurrentTime() || 0 : 0; },
+      set currentTime(v) { if (ready && yp.seekTo) yp.seekTo(v, true); },
+      get duration() { return ready && yp.getDuration ? (yp.getDuration() || NaN) : NaN; },
+      pause() { want = false; if (ready && yp.pauseVideo) yp.pauseVideo(); },
+      play() {
+        want = true; ensure();
+        if (ready && vid) { if (loadedId !== vid) { loadedId = vid; yp.loadVideoById(vid); } else yp.playVideo(); }
+        return new Promise((res, rej) => {
+          let done = false;
+          const t = setTimeout(() => { if (done) return; done = true; off(); rej({ name: 'NotAllowedError' }); }, 10000);
+          const ok = () => { if (done) return; done = true; off(); res(); };
+          const off = () => { clearTimeout(t); L.play = (L.play || []).filter(f => f !== ok); };
+          (L.play = L.play || []).push(ok);
+          if (st === 1) ok();
+        });
+      }
+    };
+  })();
 
   // ── Event kedua player: hanya player aktif yang dihitung ──
-  Array.from(new Set([bgMusic, origAudio, ytShim])).forEach(pl => {
+  [bgMusic, origAudio, ytShim].forEach(pl => {
     pl.addEventListener('play', () => {
       if (pl !== activePlayer()) return;
       isMusicPlaying = true; pendingMusicPlay = false;
@@ -819,9 +849,8 @@
   });
 
   // ── UI MENU PLAYLIST ──
-  function openMusicMenu(tab) {
-    if (document.getElementById('music-menu')) { if (tab) mpSetTab(tab); return; }
-    mpTab = tab || 'list';
+  function openMusicMenu() {
+    if (document.getElementById('music-menu')) return;
     const wrap = document.createElement('div');
     wrap.id = 'music-menu';
     wrap.className = 'mp-overlay';
@@ -848,21 +877,8 @@
             <button class="mp-btn" onclick="nextTrack()" aria-label="Berikutnya">${MP_ICON.next}</button>
           </div>
         </div>
-        <div class="mp-tabs">
-          <button id="mp-tab-list" onclick="mpSetTab('list')">Playlist</button>
-          <button id="mp-tab-lyrics" onclick="mpSetTab('lyrics')">Lirik</button>
-        </div>
-        <div id="mp-pane-list">
-          <div class="mp-list-label">Daftar Putar · lanjut otomatis</div>
-          <div id="mp-list"></div>
-        </div>
-        <div id="mp-pane-lyrics" style="display:none">
-          <div class="ly-search">
-            <input id="ly-q" type="search" placeholder="Lirik salah? cari manual: judul - artis" onkeydown="if(event.key==='Enter')lyManual()">
-            <button class="mp-btn" style="width:36px;height:36px" onclick="lyManual()" aria-label="Cari lirik"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
-          </div>
-          <div id="mp-lyrics" class="ly-box"></div>
-        </div>
+        <div class="mp-list-label">Daftar Putar · lanjut otomatis</div>
+        <div id="mp-list"></div>
       </div>`;
     document.body.appendChild(wrap);
     const seek = document.getElementById('mp-seek');
@@ -872,7 +888,6 @@
     ['pointerup', 'touchend', 'mouseup', 'change'].forEach(ev => seek.addEventListener(ev, endSeek, { passive: true }));
     seek.addEventListener('input', () => seekMusic(seek.value));
     refreshMusicMenu();
-    mpSetTab(mpTab);
   }
 
   function closeMusicMenu() { document.getElementById('music-menu')?.remove(); mpSeeking = false; }
@@ -885,19 +900,9 @@
     if (getPlaylist()[currentIndex].type === 'orig') syncBannerVideo(true);
   }
 
-  let _posT = 0;
-  function updatePositionState(p) {
-    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
-    const now = Date.now(); if (now - _posT < 1000) return; _posT = now;
-    const d = p.duration; if (!d || !isFinite(d)) return;
-    try { navigator.mediaSession.setPositionState({ duration: d, playbackRate: p.playbackRate || 1, position: Math.max(0, Math.min(p.currentTime || 0, d)) }); } catch (e) {}
-  }
-
   function updateMusicProgress() {
-    const p = activePlayer();
-    updatePositionState(p);
     if (!document.getElementById('music-menu') || mpSeeking) return;
-    lyTick();
+    const p = activePlayer();
     const seek = document.getElementById('mp-seek');
     const cur = document.getElementById('mp-cur');
     const dur = document.getElementById('mp-dur');
@@ -929,7 +934,6 @@
         ${active ? `<div class="mp-eq ${isMusicPlaying ? 'on' : ''}"><i></i><i></i><i></i></div>` : ''}
       </div>`;
     }).join(''));
-    if (mpTab === 'lyrics' && LY.key !== lyKeyOf(it)) loadLyrics(it);
     updateMusicProgress();
   }
 
@@ -971,7 +975,7 @@
   const ytThumb = u => (/^https:\/\/[^"'()\s]+$/.test(u || '') ? u : '');
   function ytLoad(k) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function ytStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function ytItem(f) { return { title: f.title, sub: f.sub || 'YouTube Music', url: `/api/ytm-audio?id=${f.id}`, type: 'yt', thumb: ytThumb(f.thumb), vid: f.id }; }
+  function ytItem(f) { return { title: f.title, sub: f.sub || 'YouTube Music', url: `yt:${f.id}`, type: 'yt', thumb: ytThumb(f.thumb), vid: f.id }; }
   let ytFavs = ytLoad('ytm_favs').filter(f => f && YT_ID.test(f.id)).map(f => ({ id: f.id, title: String(f.title || ''), sub: String(f.sub || ''), thumb: ytThumb(f.thumb) }));
   let ytHist = ytLoad('ytm_hist').filter(h => typeof h === 'string' && h).slice(0, 15);
   let ytView = 'hist', ytStatus = '';
@@ -1045,144 +1049,6 @@
   if (ytFavs.length) setTimeout(() => ytShim.ensure(), 1500); // siapkan pemutar kalau sudah punya favorit
   // kartu ikut ter-update setiap Home dirender ulang
   { const _rh = renderHome; renderHome = function () { const r = _rh.apply(this, arguments); ytRefreshCard(); return r; }; }
-
-  // ═══════════════════════════════════════════════════════════
-  // LIRIK  (sinkron dari LRCLIB; cadangan: teks lirik dari YouTube Music)
-  // ═══════════════════════════════════════════════════════════
-  let mpTab = 'list';
-  const LY = { key: '', status: 'idle', synced: [], plain: '', source: '', active: -1 };
-  const lyCache = {};
-  const lyEnc = encodeURIComponent;
-  function lyKeyOf(it) { return it ? (it.vid || it.url || it.title) : ''; }
-
-  function lyClean(t) {
-    return String(t || '')
-      .replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】/g, ' ')
-      .replace(/\b(official|lyrics?|lirik|video|audio|music video|mv|hd|hq|slowed|reverb|remix|live)\b/gi, ' ')
-      .replace(/[|｜].*$/, ' ')
-      .replace(/\s+/g, ' ').trim();
-  }
-  function lyGuess(it) {
-    const title = it.title || '';
-    const parts = String(it.sub || '').split('•').map(x => x.trim()).filter(Boolean);
-    let artist = '';
-    if (parts.length && /^(song|video|lagu)$/i.test(parts[0])) artist = parts[1] || '';
-    else if (parts.length) artist = parts[0];
-    const m = title.match(/^(.+?)\s+[-–]\s+(.+)$/);
-    return {
-      track: lyClean(title), artist: lyClean(artist), raw: lyClean(title),
-      alt: m ? { artist: lyClean(m[1]), track: lyClean(m[2]) } : null
-    };
-  }
-  function lyParseLrc(str) {
-    const out = [];
-    String(str || '').split('\n').forEach(line => {
-      const re = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
-      let m, last = 0; const times = [];
-      while ((m = re.exec(line))) { times.push(parseInt(m[1], 10) * 60 + parseFloat(m[2])); last = re.lastIndex; }
-      const text = line.slice(last).trim();
-      times.forEach(t => out.push({ t, text }));
-    });
-    return out.sort((a, b) => a.t - b.t);
-  }
-  async function lyJson(url, ms) {
-    const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms || 9000);
-    try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) return null; return await r.json(); }
-    catch (e) { return null; }
-    finally { clearTimeout(tm); }
-  }
-  function lyPick(list) {
-    if (!Array.isArray(list)) return null;
-    const a = list.find(x => x && x.syncedLyrics);
-    if (a) return { synced: lyParseLrc(a.syncedLyrics), plain: a.plainLyrics || '', source: 'LRCLIB' };
-    const b = list.find(x => x && x.plainLyrics);
-    if (b) return { synced: [], plain: b.plainLyrics, source: 'LRCLIB' };
-    return null;
-  }
-  async function lyFetchAll(g, vid) {
-    const L = 'https://lrclib.net/api/search?';
-    const tries = [];
-    if (g.artist && g.track) tries.push(`${L}track_name=${lyEnc(g.track)}&artist_name=${lyEnc(g.artist)}`);
-    if (g.alt) tries.push(`${L}track_name=${lyEnc(g.alt.track)}&artist_name=${lyEnc(g.alt.artist)}`);
-    tries.push(`${L}q=${lyEnc((g.artist + ' ' + g.track).trim())}`);
-    if (g.alt) tries.push(`${L}q=${lyEnc((g.alt.artist + ' ' + g.alt.track).trim())}`);
-    for (const u of tries) { const r = lyPick(await lyJson(u)); if (r) return r; }
-    if (vid && YT_ID.test(vid)) {
-      const j = await lyJson(`/api/ytm-lyrics?id=${vid}`, 15000);
-      if (j && j.status && j.data && j.data.text) return { synced: [], plain: j.data.text, source: j.data.source || 'YouTube Music' };
-    }
-    return { synced: [], plain: '', source: '', none: true };
-  }
-  function applyLy(key, res) {
-    Object.assign(LY, { key, status: res.none ? 'none' : 'ready', synced: res.synced || [], plain: res.plain || '', source: res.source || '', active: -1 });
-    renderLyrics();
-  }
-  async function loadLyrics(it) {
-    if (!it) return;
-    const key = lyKeyOf(it);
-    if (it.type === 'orig') { Object.assign(LY, { key, status: 'none', synced: [], plain: '', source: '', active: -1 }); renderLyrics(); return; }
-    if (lyCache[key]) { applyLy(key, lyCache[key]); return; }
-    Object.assign(LY, { key, status: 'loading', synced: [], plain: '', source: '', active: -1 });
-    renderLyrics();
-    const res = await lyFetchAll(lyGuess(it), it.vid);
-    lyCache[key] = res;
-    if (LY.key === key) applyLy(key, res);
-  }
-  async function lyManual() {
-    const q = (document.getElementById('ly-q')?.value || '').trim(); if (!q) return;
-    const it = getPlaylist()[currentIndex]; const key = lyKeyOf(it);
-    Object.assign(LY, { key, status: 'loading', synced: [], plain: '', source: '', active: -1 });
-    renderLyrics();
-    const r = lyPick(await lyJson(`https://lrclib.net/api/search?q=${lyEnc(q)}`));
-    const res = r || { synced: [], plain: '', source: '', none: true };
-    lyCache[key] = res;
-    if (LY.key === key) applyLy(key, res);
-  }
-  function renderLyrics() {
-    const box = document.getElementById('mp-lyrics'); if (!box) return;
-    let h;
-    if (LY.status === 'loading') h = '<div class="ly-msg">Mencari lirik…</div>';
-    else if (LY.status === 'ready' && LY.synced.length) h = LY.synced.map((l, i) => `<div class="ly-line" data-i="${i}" onclick="lySeek(${i})">${ytEsc(l.text || '♪')}</div>`).join('');
-    else if (LY.status === 'ready') h = `<div class="ly-plain">${ytEsc(LY.plain)}</div>`;
-    else h = '<div class="ly-msg">Lirik tidak ditemukan untuk lagu ini.<br>Coba cari manual di kolom atas.</div>';
-    if (LY.status === 'ready' && LY.source) h += `<div class="ly-src">Sumber: ${ytEsc(LY.source)}${LY.synced.length ? ' · sinkron' : ''}</div>`;
-    box.innerHTML = h; box.scrollTop = 0; LY.active = -1;
-    lyTick();
-  }
-  function lySeek(i) {
-    const l = LY.synced[i]; if (!l) return;
-    try { activePlayer().currentTime = l.t; } catch (e) {}
-    if (getPlaylist()[currentIndex].type === 'orig') syncBannerVideo(true);
-  }
-  function lyTick() {
-    if (mpTab !== 'lyrics' || LY.status !== 'ready' || !LY.synced.length) return;
-    const box = document.getElementById('mp-lyrics'); if (!box) return;
-    const t = activePlayer().currentTime + 0.25;
-    let idx = -1;
-    for (let i = 0; i < LY.synced.length; i++) { if (LY.synced[i].t <= t) idx = i; else break; }
-    if (idx === LY.active) return;
-    const old = box.querySelector('.ly-line.on'); if (old) old.classList.remove('on');
-    LY.active = idx;
-    const el = idx >= 0 ? box.querySelector(`.ly-line[data-i="${idx}"]`) : null;
-    if (el) {
-      el.classList.add('on');
-      try { box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' }); } catch (e) {}
-    }
-  }
-  function mpSetTab(t) {
-    mpTab = t;
-    const a = document.getElementById('mp-pane-list'), b = document.getElementById('mp-pane-lyrics');
-    if (!a || !b) return;
-    a.style.display = t === 'list' ? '' : 'none';
-    b.style.display = t === 'lyrics' ? '' : 'none';
-    ['list', 'lyrics'].forEach(k => document.getElementById('mp-tab-' + k)?.classList.toggle('on', k === t));
-    if (t === 'lyrics') {
-      const it = getPlaylist()[currentIndex]; if (!it) return;
-      const box = document.getElementById('mp-lyrics');
-      if (LY.key !== lyKeyOf(it)) loadLyrics(it);
-      else if (box && !box.innerHTML) renderLyrics();
-    }
-  }
 
   window.addEventListener('DOMContentLoaded', () => {
     try { activePlayer().load(); } catch(e) {}
@@ -1765,7 +1631,6 @@
           <div class="ytm-search">
             <input id="ytm-q" type="search" placeholder="Cari lagu di YouTube Music…" onkeydown="if(event.key==='Enter')ytSearch()" onfocus="ytShim.ensure();if(!this.value.trim())ytOpen('hist')" oninput="if(!this.value.trim())ytOpen('hist')">
             <button class="ytm-b" onclick="ytSearch()" aria-label="Cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
-            <button class="ytm-b" onclick="openMusicMenu('lyrics')" aria-label="Lirik"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"></path></svg></button>
             <button class="ytm-b" onclick="openMusicMenu()" aria-label="Playlist"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button>
           </div>
           <div class="ytm-res" id="ytm-res"></div>
@@ -1924,57 +1789,6 @@
               <textarea id="txtimg-text" rows="3" placeholder="Tulis teks di sini... (pisah baris dengan | untuk baris manual)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white resize-none"></textarea>
               <button onclick="generateTextImage()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Buat Gambar</button>
               <div id="txtimg-result" class="hidden mt-3"></div>
-            </div>
-          </div>
-        </div>
-              <div id="feat-meme" class="wanz-card overflow-hidden feature-item">
-          <button onclick="toggleFeature('feat-meme')" class="w-full flex items-center justify-between p-5 text-left">
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box">😂</div>
-              <div><h4 class="font-bold text-base text-white">Meme Thumbnail</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Thumbnail YT &quot;Ketagihan&quot;</p></div>
-            </div>
-            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="text" id="meme-title" maxlength="60" placeholder="Judul (cth: Vibe Coder?)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <input type="text" id="meme-desc" maxlength="120" placeholder="Deskripsi (cth: Vibe Coder...)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <button onclick="generateMeme()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Buat Thumbnail</button>
-              <div id="meme-result" class="hidden mt-3"></div>
-            </div>
-          </div>
-        </div>
-        <div id="feat-tourl" class="wanz-card overflow-hidden feature-item">
-          <button onclick="toggleFeature('feat-tourl')" class="w-full flex items-center justify-between p-5 text-left">
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box">🔗</div>
-              <div><h4 class="font-bold text-base text-white">To URL</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Upload file jadi link (Catbox)</p></div>
-            </div>
-            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="file" id="tourl-file" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-white/10 file:text-white file:text-xs file:font-bold cursor-pointer">
-              <p class="text-[10px] text-zinc-400">Maks. 4 MB per file. Gambar, video, audio, dokumen (kecuali .exe .scr .cpl .jar .doc*).</p>
-              <button onclick="uploadToUrl()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Upload</button>
-              <div id="tourl-result" class="hidden mt-3"></div>
-            </div>
-          </div>
-        </div>
-        <div id="feat-rmbg" class="wanz-card overflow-hidden feature-item">
-          <button onclick="toggleFeature('feat-rmbg')" class="w-full flex items-center justify-between p-5 text-left">
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box">✂️</div>
-              <div><h4 class="font-bold text-base text-white">Remove BG</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Hapus background foto (PNG transparan)</p></div>
-            </div>
-            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="file" id="rmbg-file" accept="image/png,image/jpeg,image/webp" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-white/10 file:text-white file:text-xs file:font-bold cursor-pointer">
-              <p class="text-[10px] text-zinc-400">Foto otomatis diperkecil max 1280px sebelum diproses. Proses pertama bisa agak lama.</p>
-              <button onclick="removeBgRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Hapus Background</button>
-              <div id="rmbg-result" class="hidden mt-3"></div>
             </div>
           </div>
         </div>
@@ -2930,120 +2744,6 @@
     }
     // gagal -> tombol langsung aktif lagi, tanpa jeda
     if (btn) { btn.textContent = RCH_DEFAULT_LABEL; btn.disabled = false; }
-  }
-
-  // ═══════════════════════════════════════════════════════════
-  // TOOLS BARU: Meme Thumbnail / To URL / Remove BG  (lewat API Vercel)
-  // ═══════════════════════════════════════════════════════════
-  function toolBox(id, html) { const r = document.getElementById(id); if (!r) return; r.classList.remove('hidden'); r.innerHTML = html; }
-  function toolErr(id, msg) {
-    toolBox(id, `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${iyEsc(msg)}</p></div>`);
-  }
-  function toolBtn(sel, busy, text) { const b = document.querySelector(sel); if (b) { b.disabled = busy; b.textContent = text; } }
-  async function toolApi(url, init, ms) {
-    const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms || 60000);
-    try { return await fetch(url, { ...init, signal: c.signal }); }
-    catch (e) { throw new Error(e.name === 'AbortError' ? 'Server terlalu lama merespons. Coba lagi.' : 'Gagal terhubung ke server.'); }
-    finally { clearTimeout(tm); }
-  }
-  async function toolReadError(res) {
-    let m = 'HTTP ' + res.status;
-    try { const j = await res.json(); m = j.message || j.error || m; } catch (e) {}
-    return m;
-  }
-
-  // ── Meme Thumbnail ──
-  async function generateMeme() {
-    const title = document.getElementById('meme-title')?.value.trim();
-    const desc = document.getElementById('meme-desc')?.value.trim();
-    if (!title && !desc) return alert('Isi judul atau deskripsi dulu!');
-    const sel = 'button[onclick="generateMeme()"]';
-    toolBtn(sel, true, '⏳ Membuat...');
-    toolBox('meme-result', skeletonMedia());
-    try {
-      const res = await toolApi('/api/meme-ketagihan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description: desc }) }, 45000);
-      if (!res.ok) throw new Error(await toolReadError(res));
-      const blob = await res.blob();
-      if (window._memeUrl) URL.revokeObjectURL(window._memeUrl);
-      const url = window._memeUrl = URL.createObjectURL(blob);
-      toolBox('meme-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center"><img src="${url}" class="w-full rounded-lg mb-3" alt="Meme Thumbnail"><a href="${url}" download="meme-ketagihan.png" class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">Download Gambar</a></div>`);
-    } catch (e) { toolErr('meme-result', e.message); }
-    finally { toolBtn(sel, false, 'Buat Thumbnail'); }
-  }
-
-  // ── To URL (Catbox) ──
-  const TOURL_MAX = 4 * 1024 * 1024;
-  async function uploadToUrl() {
-    const f = document.getElementById('tourl-file')?.files?.[0];
-    if (!f) return alert('Pilih file dulu!');
-    if (f.size > TOURL_MAX) return alert('Ukuran file maksimal 4 MB (batas upload server).');
-    const sel = 'button[onclick="uploadToUrl()"]';
-    toolBtn(sel, true, '⏳ Mengupload...');
-    toolBox('tourl-result', skeletonCard(3));
-    try {
-      const res = await toolApi('/api/to-url', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-filename': encodeURIComponent(f.name), 'x-mime': f.type || '' }, body: f }, 90000);
-      if (!res.ok) throw new Error(await toolReadError(res));
-      const j = await res.json();
-      if (!j.status || !j.url) throw new Error(j.message || 'Upload gagal');
-      const u = iyEsc(j.url);
-      const isImg = /\.(png|jpe?g|gif|webp)$/i.test(j.url);
-      toolBox('tourl-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10">
-        <p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p>
-        <p class="font-semibold text-sm status-success">✓ Upload berhasil</p>
-        ${isImg ? `<img src="${u}" class="w-full rounded-lg mt-3" alt="">` : ''}
-        <p class="font-mono text-xs break-all select-all mt-3 text-white">${u}</p>
-        <p class="text-[10px] text-zinc-400 mt-1">${iyEsc(j.name || '')} · ${iyEsc(j.size || '')}</p>
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <button onclick="copyToClipboard('${u}', this)" class="bg-white text-black font-bold rounded-lg py-2 text-[11px]">Copy Link</button>
-          <a href="${u}" target="_blank" rel="noopener" class="bg-white/10 text-white text-center font-bold rounded-lg py-2 text-[11px] border border-white/20">Buka</a>
-        </div></div>`);
-    } catch (e) { toolErr('tourl-result', e.message); }
-    finally { toolBtn(sel, false, 'Upload'); }
-  }
-
-  // ── Remove BG ──
-  async function rmbgPrepare(file) {
-    const MAX = 1280;
-    let src, w, h, revoke = null;
-    try { src = await createImageBitmap(file); w = src.width; h = src.height; }
-    catch (e) {
-      src = await new Promise((ok, no) => {
-        const u = URL.createObjectURL(file); const im = new Image();
-        im.onload = () => { revoke = u; ok(im); };
-        im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Format gambar tidak didukung browser ini (pakai JPG/PNG/WebP).')); };
-        im.src = u;
-      });
-      w = src.naturalWidth; h = src.naturalHeight;
-    }
-    const k = Math.min(1, MAX / Math.max(w, h));
-    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
-    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); ctx.drawImage(src, 0, 0, cw, ch);
-    if (revoke) URL.revokeObjectURL(revoke);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-    if (!blob) throw new Error('Gagal memproses gambar.');
-    return blob;
-  }
-  async function removeBgRun() {
-    const f = document.getElementById('rmbg-file')?.files?.[0];
-    if (!f) return alert('Pilih foto dulu!');
-    if (!/^image\//.test(f.type)) return alert('File harus berupa gambar.');
-    const sel = 'button[onclick="removeBgRun()"]';
-    toolBtn(sel, true, '⏳ Memproses...');
-    toolBox('rmbg-result', skeletonMedia());
-    try {
-      const blob = await rmbgPrepare(f);
-      const res = await toolApi('/api/removebg', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob }, 90000);
-      if (!res.ok) throw new Error(await toolReadError(res));
-      const j = await res.json();
-      if (!j.status || !j.image) throw new Error(j.message || 'Gagal menghapus background');
-      const png = 'data:image/png;base64,' + j.image;
-      toolBox('rmbg-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center">
-        <div style="background:repeating-conic-gradient(#8886 0% 25%, transparent 0% 50%) 50% / 20px 20px;border-radius:10px;overflow:hidden" class="mb-3"><img src="${png}" class="w-full" alt="Hasil"></div>
-        <a href="${png}" download="removed-background.png" class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">Download PNG</a>
-        <p class="text-[10px] text-zinc-400 mt-2">${j.width}x${j.height} · ${j.ms ? (j.ms / 1000).toFixed(1) + ' dtk' : ''}</p></div>`);
-    } catch (e) { toolErr('rmbg-result', e.message); }
-    finally { toolBtn(sel, false, 'Hapus Background'); }
   }
 
   // ── TEXT TO IMAGE (canvas, 100% client-side) ─────────────
