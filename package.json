@@ -2,7 +2,6 @@
   "name": "iyan-console",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": "20.x" },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.65",
     "axios": "^1.7.0",
