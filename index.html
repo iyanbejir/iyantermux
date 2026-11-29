@@ -289,15 +289,6 @@
   .mp-btn.main { background: var(--btn-bg); }
   .mp-seek { background: var(--gt); }
 
-  /* ═════════ LIRIK ═════════ */
-  .lyr-body { height: 58dvh; overflow-y: auto; padding: 8px 4px 40px; text-align: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .lyr-body::-webkit-scrollbar { display: none; }
-  .lyr-line { font-size: 18px; font-weight: 800; line-height: 1.35; padding: 9px 6px; opacity: .35; cursor: pointer; transition: opacity .3s ease, transform .3s ease; transform-origin: center; }
-  .lyr-line.on { opacity: 1; transform: scale(1.05); }
-  .lyr-plain { white-space: pre-wrap; font-size: 15px; font-weight: 600; line-height: 1.7; opacity: .9; text-align: center; }
-  .lyr-msg { padding: 40px 12px; font-size: 13px; opacity: .7; line-height: 1.6; }
-  .lyr-src { margin-top: 18px; font-size: 10px; opacity: .45; }
-
   @keyframes musicPulse {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.12); }
@@ -598,17 +589,7 @@
     album: 'Iyan playlist',          // ganti nama sumber/album
     artworkUrl: 'https://cdn.phototourl.com/anon/2026-11-25-590f59b4-f465-4998-8bd5-6cf6a79ff37b.jpg' // ganti dengan link gambar (persegi, min 512x512)
   };
-  let _posT = 0;
-  function updatePositionState(pl) {
-    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
-    if (pl !== activePlayer()) return;
-    const n = Date.now(); if (n - _posT < 1000) return; _posT = n;
-    const d = pl.duration;
-    if (!d || !isFinite(d)) return;
-    try { navigator.mediaSession.setPositionState({ duration: d, playbackRate: 1, position: Math.min(d, Math.max(0, pl.currentTime || 0)) }); } catch (e) {}
-  }
   function updateMediaSession(it) {
-    try { lyricsOnTrackChange(); } catch (e) {}
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -628,9 +609,6 @@
     navigator.mediaSession.setActionHandler('pause', () => toggleMusic());
     navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
     navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
-    try { navigator.mediaSession.setActionHandler('seekto', d => { const p = activePlayer(); if (d && isFinite(d.seekTime)) { try { p.currentTime = d.seekTime; } catch (e) {} } }); } catch (e) {}
-    try { navigator.mediaSession.setActionHandler('seekbackward', d => { const p = activePlayer(); try { p.currentTime = Math.max(0, p.currentTime - ((d && d.seekOffset) || 10)); } catch (e) {} }); } catch (e) {}
-    try { navigator.mediaSession.setActionHandler('seekforward', d => { const p = activePlayer(); try { p.currentTime = p.currentTime + ((d && d.seekOffset) || 10); } catch (e) {} }); } catch (e) {}
   }
   updateMediaSession(MUSIC_TRACKS[0]); // set dari awal, jangan nunggu next/prev dulu
 
@@ -638,7 +616,7 @@
     const it = getPlaylist()[currentIndex];
     return playerFor(it);
   }
-  function playerFor(it) { return it && it.type === 'orig' ? origAudio : bgMusic; }
+  function playerFor(it) { return it && it.type === 'orig' ? origAudio : (it && it.type === 'yt' ? ytShim : bgMusic); }
 
   let isMusicPlaying = false;
   let pendingMusicPlay = false;
@@ -745,7 +723,7 @@
     currentIndex = ((i % list.length) + list.length) % list.length;
     const it = list[currentIndex];
     const player = playerFor(it);
-    [bgMusic, origAudio].forEach(pl => { if (pl !== player) pl.pause(); });
+    [bgMusic, origAudio, ytShim].forEach(pl => { if (pl !== player) pl.pause(); });
     if (player.getAttribute('data-src') !== it.url) {
       player.src = it.url;
       player.setAttribute('data-src', it.url);
@@ -786,11 +764,62 @@
   }
   setInterval(() => syncBannerVideo(false), 1000);
 
-  // Lagu YouTube kini diputar lewat <audio> (stream via /api/ytm-audio) -> bisa jalan di latar belakang / layar mati
-  const ytShim = { ensure() {} };
+  // ── Pemutar YouTube resmi (IFrame API) dibungkus agar dipakai seperti <audio> ──
+  const ytShim = (() => {
+    const L = {}, A = {};
+    let yp = null, ready = false, loading = false, vid = '', loadedId = '', want = false, st = -1;
+    const emit = t => (L[t] || []).slice().forEach(f => { try { f(); } catch (e) {} });
+    function build() {
+      const w = document.createElement('div');
+      w.style.cssText = 'position:fixed;left:-400px;bottom:0;width:220px;height:220px;opacity:.01;pointer-events:none;z-index:-1';
+      w.innerHTML = '<div id="yt-host"></div>';
+      document.body.appendChild(w);
+      yp = new YT.Player('yt-host', {
+        width: 220, height: 220,
+        playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, origin: location.origin },
+        events: {
+          onReady: () => { ready = true; if (vid) { loadedId = vid; want ? yp.loadVideoById(vid) : yp.cueVideoById(vid); } },
+          onStateChange: e => { st = e.data; if (st === 1) { emit('loadedmetadata'); emit('play'); } else if (st === 2) emit('pause'); else if (st === 0) emit('ended'); },
+          onError: () => emit('error')
+        }
+      });
+      setInterval(() => { if (st === 1) emit('timeupdate'); }, 500);
+    }
+    function ensure() {
+      if (yp || loading) return; loading = true;
+      if (window.YT && window.YT.Player) return build();
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) { try { prev(); } catch (e) {} } build(); };
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+    }
+    return {
+      ensure, load() {},
+      readyState: 4,
+      addEventListener(t, f) { (L[t] = L[t] || []).push(f); },
+      getAttribute(k) { return A[k] || null; },
+      setAttribute(k, v) { A[k] = v; },
+      set src(u) { vid = String(u || '').replace(/^yt:/, ''); st = -1; ensure(); if (ready) { loadedId = vid; yp.loadVideoById(vid); } },
+      get currentTime() { return ready && yp.getCurrentTime ? yp.getCurrentTime() || 0 : 0; },
+      set currentTime(v) { if (ready && yp.seekTo) yp.seekTo(v, true); },
+      get duration() { return ready && yp.getDuration ? (yp.getDuration() || NaN) : NaN; },
+      pause() { want = false; if (ready && yp.pauseVideo) yp.pauseVideo(); },
+      play() {
+        want = true; ensure();
+        if (ready && vid) { if (loadedId !== vid) { loadedId = vid; yp.loadVideoById(vid); } else yp.playVideo(); }
+        return new Promise((res, rej) => {
+          let done = false;
+          const t = setTimeout(() => { if (done) return; done = true; off(); rej({ name: 'NotAllowedError' }); }, 10000);
+          const ok = () => { if (done) return; done = true; off(); res(); };
+          const off = () => { clearTimeout(t); L.play = (L.play || []).filter(f => f !== ok); };
+          (L.play = L.play || []).push(ok);
+          if (st === 1) ok();
+        });
+      }
+    };
+  })();
 
   // ── Event kedua player: hanya player aktif yang dihitung ──
-  [bgMusic, origAudio].forEach(pl => {
+  [bgMusic, origAudio, ytShim].forEach(pl => {
     pl.addEventListener('play', () => {
       if (pl !== activePlayer()) return;
       isMusicPlaying = true; pendingMusicPlay = false;
@@ -808,16 +837,13 @@
       errorStreak = 0;
       nextTrack();
     });
-    pl.addEventListener('timeupdate', () => { updateMusicProgress(); lyricsTick(); updatePositionState(pl); });
-    pl.addEventListener('loadedmetadata', () => { updateMusicProgress(); updatePositionState(pl); });
+    pl.addEventListener('timeupdate', updateMusicProgress);
+    pl.addEventListener('loadedmetadata', updateMusicProgress);
     pl.addEventListener('error', () => {
       if (pl !== activePlayer() || !pl.getAttribute('data-src')) return;
       errorStreak++;
       if (errorStreak >= getPlaylist().length) { errorStreak = 0; try { showToast('Semua lagu gagal dimuat', 'error'); } catch (e) {} return; }
-      const failed = getPlaylist()[currentIndex];
-      if (failed && failed.type === 'yt') {
-        fetch(failed.url, { headers: { Range: 'bytes=0-1' } }).then(r => r.ok ? '' : r.text()).catch(e => e.message).then(msg => { try { console.warn('[ytm-audio]', msg); showToast(('Gagal: ' + (msg || 'tidak diketahui')).slice(0, 90), 'error'); } catch (e) {} });
-      } else { try { showToast('Lagu gagal dimuat, lanjut ke berikutnya', 'error'); } catch (e) {} }
+      try { showToast('Lagu gagal dimuat, lanjut ke berikutnya', 'error'); } catch (e) {}
       nextTrack();
     });
   });
@@ -849,7 +875,6 @@
             <button class="mp-btn" onclick="prevTrack()" aria-label="Sebelumnya">${MP_ICON.prev}</button>
             <button class="mp-btn main" id="mp-play" onclick="toggleMusic()" aria-label="Putar / Jeda"></button>
             <button class="mp-btn" onclick="nextTrack()" aria-label="Berikutnya">${MP_ICON.next}</button>
-            <button class="mp-btn" onclick="openLyrics()" aria-label="Lirik"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"></path><path d="M17 14v5M20 16v3"></path></svg></button>
           </div>
         </div>
         <div class="mp-list-label">Daftar Putar · lanjut otomatis</div>
@@ -913,133 +938,6 @@
   }
 
   // ═══════════════════════════════════════════════════════════
-  // LIRIK (LRCLIB + cadangan YouTube Music, lewat /api/ytm-lyrics)
-  // ═══════════════════════════════════════════════════════════
-  const lyricsCache = {};
-  let lyricsActive = -1, lyricsReq = 0;
-
-  function lyricsMeta(it) {
-    if (!it || it.type !== 'yt') return null;
-    const parts = String(it.sub || '').split('•').map(x => x.trim()).filter(Boolean);
-    const kinds = ['song', 'video', 'single', 'ep', 'lagu'];
-    const artist = parts.length && kinds.includes(parts[0].toLowerCase()) ? (parts[1] || '') : (parts[0] || '');
-    let dur = 0;
-    const m = /(\d{1,2}:)?(\d{1,2}):(\d{2})\s*$/.exec(String(it.sub || ''));
-    if (m) dur = (m[1] ? parseInt(m[1]) * 3600 : 0) + parseInt(m[2]) * 60 + parseInt(m[3]);
-    const p = activePlayer();
-    if (p && p.duration && isFinite(p.duration)) dur = Math.round(p.duration);
-    return { id: it.vid, title: it.title, artist, dur };
-  }
-
-  function lyricsKey(it) { return it ? (it.vid || it.url) : ''; }
-  function lyricsBox() { return document.getElementById('lyr-body'); }
-  function lyricsSetMsg(html) { const b = lyricsBox(); if (b) b.innerHTML = `<div class="lyr-msg">${html}</div>`; }
-
-  function lyricsRender(data) {
-    const b = lyricsBox(); if (!b) return;
-    lyricsActive = -1;
-    if (data.synced && data.synced.length) {
-      b.innerHTML = data.synced.map((l, i) => `<div class="lyr-line" data-i="${i}" onclick="lyricsSeek(${i})">${l.text ? ytEsc(l.text) : '♪'}</div>`).join('') + `<div class="lyr-src">Sumber: ${ytEsc(data.source)}</div>`;
-      lyricsTick(true);
-    } else {
-      b.innerHTML = `<div class="lyr-plain">${ytEsc(data.plain || '')}</div><div class="lyr-src">Sumber: ${ytEsc(data.source)} · tanpa sinkron waktu</div>`;
-    }
-  }
-
-  async function lyricsFetch(qs, key, req) {
-    try {
-      const r = await fetch(`${YTM_API}/api/ytm-lyrics?${qs}`);
-      const j = await r.json();
-      if (req !== lyricsReq) return;
-      if (!j.ok) throw new Error(j.message || 'Lirik tidak ditemukan');
-      lyricsCache[key] = j;
-      lyricsRender(j);
-    } catch (e) {
-      if (req === lyricsReq) lyricsSetMsg('Lirik belum ditemukan.<br>Coba cari manual di kolom atas (judul lagu / artis).');
-    }
-  }
-
-  async function lyricsLoad() {
-    if (!document.getElementById('lyrics-menu')) return;
-    const it = getPlaylist()[currentIndex];
-    const key = lyricsKey(it);
-    const t = document.getElementById('lyr-title'); if (t) t.textContent = it ? it.title : '';
-    const inp = document.getElementById('lyr-q');
-    const meta = lyricsMeta(it);
-    if (inp && document.activeElement !== inp) inp.value = meta ? meta.title : '';
-    if (lyricsCache[key]) { lyricsRender(lyricsCache[key]); return; }
-    if (!meta) { lyricsSetMsg('Lagu ini belum punya lirik otomatis.<br>Ketik judul lagunya di kolom atas lalu tekan cari.'); return; }
-    const req = ++lyricsReq;
-    lyricsSetMsg('Mencari lirik…');
-    const qs = new URLSearchParams({ id: meta.id, title: meta.title, artist: meta.artist, duration: String(meta.dur || '') });
-    lyricsFetch(qs, key, req);
-  }
-
-  function lyricsManual() {
-    const q = (document.getElementById('lyr-q')?.value || '').trim();
-    if (!q) return;
-    const it = getPlaylist()[currentIndex];
-    const p = activePlayer();
-    const dur = p && p.duration && isFinite(p.duration) ? Math.round(p.duration) : 0;
-    const req = ++lyricsReq;
-    lyricsSetMsg('Mencari lirik…');
-    const qs = new URLSearchParams({ q, duration: String(dur || '') });
-    lyricsFetch(qs, lyricsKey(it), req);
-  }
-
-  function lyricsTick(force) {
-    const box = lyricsBox(); if (!box) return;
-    const it = getPlaylist()[currentIndex];
-    const data = it && lyricsCache[lyricsKey(it)];
-    if (!data || !data.synced) return;
-    const p = activePlayer();
-    const t = (p.currentTime || 0) + 0.25;
-    let idx = -1;
-    for (let i = 0; i < data.synced.length; i++) { if (data.synced[i].t <= t) idx = i; else break; }
-    if (idx === lyricsActive && !force) return;
-    lyricsActive = idx;
-    box.querySelectorAll('.lyr-line.on').forEach(e => e.classList.remove('on'));
-    const el = box.querySelector(`.lyr-line[data-i="${idx}"]`);
-    if (el) {
-      el.classList.add('on');
-      box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: force ? 'auto' : 'smooth' });
-    }
-  }
-
-  function lyricsSeek(i) {
-    const it = getPlaylist()[currentIndex];
-    const data = it && lyricsCache[lyricsKey(it)];
-    if (!data || !data.synced || !data.synced[i]) return;
-    try { activePlayer().currentTime = data.synced[i].t; } catch (e) {}
-    lyricsTick(true);
-  }
-
-  function lyricsOnTrackChange() { if (document.getElementById('lyrics-menu')) lyricsLoad(); }
-
-  function openLyrics() {
-    if (document.getElementById('lyrics-menu')) return;
-    const wrap = document.createElement('div');
-    wrap.id = 'lyrics-menu';
-    wrap.className = 'mp-overlay';
-    wrap.style.zIndex = '710';
-    wrap.addEventListener('click', e => { if (e.target === wrap) closeLyrics(); });
-    wrap.innerHTML = `
-      <div class="mp-sheet" style="overflow:hidden;display:flex;flex-direction:column;">
-        <div class="mp-grip"></div>
-        <div class="mp-head"><h3>Lirik</h3><button class="mp-close" onclick="closeLyrics()" aria-label="Tutup">&times;</button></div>
-        <div id="lyr-title" class="mp-title" style="margin-bottom:10px;"></div>
-        <div class="ytm-search" style="margin-bottom:10px;">
-          <input id="lyr-q" type="search" placeholder="Cari lirik: judul lagu / artis" onkeydown="if(event.key==='Enter')lyricsManual()">
-          <button class="ytm-b" onclick="lyricsManual()" aria-label="Cari lirik"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
-        </div>
-        <div id="lyr-body" class="lyr-body" data-lenis-prevent></div>
-      </div>`;
-    document.body.appendChild(wrap);
-    lyricsLoad();
-  }
-  function closeLyrics() { document.getElementById('lyrics-menu')?.remove(); }
-
-  // ═══════════════════════════════════════════════════════════
   // YT MUSIC (kartu di Home) — butuh server.js (lihat petunjuk)
   // ═══════════════════════════════════════════════════════════
   const YTM_API = ''; // kosong = pakai /api/ytm-search di domain yang sama (Vercel). Isi hanya kalau API-nya di domain lain
@@ -1077,7 +975,7 @@
   const ytThumb = u => (/^https:\/\/[^"'()\s]+$/.test(u || '') ? u : '');
   function ytLoad(k) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function ytStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function ytItem(f) { return { title: f.title, sub: f.sub || 'YouTube Music', url: `/api/ytm-audio?id=${f.id}`, type: 'yt', thumb: ytThumb(f.thumb), vid: f.id }; }
+  function ytItem(f) { return { title: f.title, sub: f.sub || 'YouTube Music', url: `yt:${f.id}`, type: 'yt', thumb: ytThumb(f.thumb), vid: f.id }; }
   let ytFavs = ytLoad('ytm_favs').filter(f => f && YT_ID.test(f.id)).map(f => ({ id: f.id, title: String(f.title || ''), sub: String(f.sub || ''), thumb: ytThumb(f.thumb) }));
   let ytHist = ytLoad('ytm_hist').filter(h => typeof h === 'string' && h).slice(0, 15);
   let ytView = 'hist', ytStatus = '';
@@ -1733,7 +1631,6 @@
           <div class="ytm-search">
             <input id="ytm-q" type="search" placeholder="Cari lagu di YouTube Music…" onkeydown="if(event.key==='Enter')ytSearch()" onfocus="ytShim.ensure();if(!this.value.trim())ytOpen('hist')" oninput="if(!this.value.trim())ytOpen('hist')">
             <button class="ytm-b" onclick="ytSearch()" aria-label="Cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
-            <button class="ytm-b" onclick="openLyrics()" aria-label="Lirik"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"></path><path d="M17 14v5M20 16v3"></path></svg></button>
             <button class="ytm-b" onclick="openMusicMenu()" aria-label="Playlist"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button>
           </div>
           <div class="ytm-res" id="ytm-res"></div>
