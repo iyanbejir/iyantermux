@@ -34,7 +34,7 @@ async function tryClient(c, id) {
     const audio = fm.filter(f => /^audio\//.test(f.mimeType || ''));
     const withUrl = audio.filter(f => f.url);
     log.audioFormats = audio.length; log.withUrl = withUrl.length;
-    if (!withUrl.length) { log.error = audio.length ? 'format butuh tanda tangan/SABR (tidak ada url langsung)' : 'tidak ada format audio'; return { log }; }
+    if (!withUrl.length) { log.error = (log.playability && log.playability !== 'OK' ? `${log.playability}: ${log.reason || '-'}` : (audio.length ? 'format butuh tanda tangan/SABR (tanpa url langsung)' : 'tidak ada format audio')); return { log }; }
     const mp4 = withUrl.filter(f => /audio\/mp4/.test(f.mimeType));
     const pool = mp4.length ? mp4 : withUrl;
     const best = pool.reduce((a, b) => (!a || (b.bitrate || 0) > (a.bitrate || 0) ? b : a), null);
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       const r = await resolve(id, debug);
       if (debug) return res.status(200).json({ id, ok: !!r.entry, attempts: r.logs });
       entry = r.entry;
-      if (!entry) return res.status(502).end('Semua klien gagal: ' + r.logs.map(l => `${l.client}=${l.error || l.reason || l.http}`).join(' | '));
+      if (!entry) return res.status(502).end('Semua klien gagal: ' + r.logs.map(l => `${l.client}=${l.error || l.http}`).join(' | '));
     }
     const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     const start = m && m[1] ? Number(m[1]) : 0;

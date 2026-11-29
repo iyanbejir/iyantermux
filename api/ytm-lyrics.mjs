@@ -1,4 +1,9 @@
-import { song } from './_lib/ytm.mjs';
+// scraper dimuat saat dibutuhkan saja (cadangan), supaya fungsi ini tetap jalan walau nama foldernya `_lib` atau `lib`
+async function loadSong() {
+  try { return (await import('./_lib/ytm.mjs')).song; } catch (e) {}
+  try { return (await import('./lib/ytm.mjs')).song; } catch (e) {}
+  return null;
+}
 
 // GET /api/ytm-lyrics?id=&title=&artist=&duration=
 // -> { ok:true, synced:[{t,text}]|null, plain:string|null, source }
@@ -51,7 +56,8 @@ export default async function handler(req, res) {
   if (!found && manual) found = await lrclib(manual, '', 0);
   if (!found && /^[\w-]{11}$/.test(id || '')) {          // cadangan: lirik bawaan YouTube Music (tanpa waktu)
     try {
-      const [meta, body] = await song(id);
+      const song = await loadSong();
+      const [meta, body] = song ? await song(id) : [{ status: 0 }, {}];
       const l = meta.status === 200 ? body.data[0]?.lyrics : null;
       if (l?.text) found = { synced: null, plain: l.text, source: l.source || 'YouTube Music' };
     } catch (e) {}
