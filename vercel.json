@@ -1,9 +1,0 @@
-{
-  "functions": {
-    "api/removebg.js": { "maxDuration": 60, "memory": 2048, "includeFiles": "{lib/**,node_modules/onnxruntime-web/dist/**}" },
-    "api/to-url.mjs": { "maxDuration": 30, "includeFiles": "lib/**" },
-    "api/ytm-audio.mjs": { "maxDuration": 60, "includeFiles": "lib/**" },
-    "api/ytm-lyrics.mjs": { "maxDuration": 15 },
-    "api/meme-ketagihan.js": { "maxDuration": 30, "includeFiles": "lib/**" }
-  }
-}
