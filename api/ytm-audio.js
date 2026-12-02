@@ -68,6 +68,7 @@ async function resolveStream(videoId, force, trace) {
       const out = {
         url: best.url,
         mime: String(best.mimeType).split(';')[0],
+        size: parseInt(best.contentLength, 10) || null,
         ua: c.ua,
         headers: c.id === 'WEB_REMIX' ? { Origin: 'https://music.youtube.com', Referer: 'https://music.youtube.com/' } : {},
         exp: Date.now() + ttl
@@ -80,42 +81,73 @@ async function resolveStream(videoId, force, trace) {
   return null;
 }
 
-function openUpstream(info, range) {
-  return axios.get(info.url, {
-    responseType: 'stream',
-    timeout: 20000,
-    headers: Object.assign({ 'User-Agent': info.ua, Range: range || 'bytes=0-' }, info.headers),
-    validateStatus: (s) => s < 400
-  });
+const CHUNK = 2 * 1024 * 1024; // googlevideo menolak / men-throttle Range open-ended -> minta per potongan
+
+function parseRange(h) {
+  const m = /bytes=(\d*)-(\d*)/.exec(h || '');
+  const start = m && m[1] ? parseInt(m[1], 10) : 0;
+  const reqEnd = m && m[2] ? parseInt(m[2], 10) : Infinity;
+  const end = Math.min(reqEnd, start + CHUNK - 1);
+  return { start, end };
+}
+
+async function openUpstream(info, start, end) {
+  const base = { responseType: 'stream', timeout: 20000, validateStatus: (s) => s < 400 };
+  try {
+    return await axios.get(info.url, Object.assign({}, base, {
+      headers: Object.assign({ 'User-Agent': info.ua, Range: `bytes=${start}-${end}` }, info.headers)
+    }));
+  } catch (e) {
+    if (e.response && e.response.data && e.response.data.destroy) { try { e.response.data.destroy(); } catch (x) {} }
+    if (!(e.response && e.response.status === 403)) throw e;
+    const u = info.url + (info.url.indexOf('?') > -1 ? '&' : '?') + `range=${start}-${end}`; // cara yt-dlp
+    return axios.get(u, Object.assign({}, base, { headers: Object.assign({ 'User-Agent': info.ua }, info.headers) }));
+  }
 }
 
 async function handler(req, res) {
   const id = String((req.query && req.query.id) || '');
   if (!/^[\w-]{11}$/.test(id)) { res.statusCode = 400; res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ status: false, error: 'id tidak valid' })); }
-  const range = req.headers.range || 'bytes=0-';
+  const { start, end } = parseRange(req.headers.range);
   const trace = [];
   if (req.query && req.query.debug) {
     const info = await resolveStream(id, true, trace);
     res.setHeader('Content-Type', 'application/json');
     return res.end(JSON.stringify({ ok: !!info, mime: info && info.mime, trace }, null, 2));
   }
+  if (req.query && req.query.debug === 'fetch') {
+    const info = await resolveStream(id, true, trace);
+    const out = { resolved: !!info, trace };
+    if (info) {
+      try {
+        const r = await openUpstream(info, 0, 1023);
+        out.upstream = { status: r.status, content_type: r.headers['content-type'], content_range: r.headers['content-range'], content_length: r.headers['content-length'] };
+        r.data.destroy();
+      } catch (e) { out.upstream = { error: e.message, http: e.response && e.response.status || null }; }
+    }
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify(out, null, 2));
+  }
   let up = null;
   try {
     let info = await resolveStream(id, false, trace);
     if (!info) throw new Error('stream tidak ditemukan: ' + JSON.stringify(trace));
     try {
-      up = await openUpstream(info, range);
+      up = await openUpstream(info, start, end);
     } catch (e) {
       info = await resolveStream(id, true, trace); // URL kedaluwarsa / 403 -> ambil ulang sekali
       if (!info) throw e;
-      up = await openUpstream(info, range);
+      up = await openUpstream(info, start, end);
     }
     const h = up.headers;
-    res.statusCode = up.status;
+    const cl = parseInt(h['content-length'], 10);
+    let crange = h['content-range'] || null;
+    if (!crange && info.size && cl) crange = `bytes ${start}-${start + cl - 1}/${info.size}`; // fallback param range= tidak ngasih Content-Range
+    res.statusCode = crange ? 206 : up.status;
     res.setHeader('Content-Type', (cache.get(id) || {}).mime || h['content-type'] || 'audio/mp4');
     res.setHeader('Accept-Ranges', 'bytes');
     if (h['content-length']) res.setHeader('Content-Length', h['content-length']);
-    if (h['content-range']) res.setHeader('Content-Range', h['content-range']);
+    if (crange) res.setHeader('Content-Range', crange);
     res.setHeader('Cache-Control', 'private, no-store');
     req.on('close', () => { try { up.data.destroy(); } catch (e) {} });
     up.data.on('error', () => { try { res.end(); } catch (e) {} });
