@@ -46,7 +46,8 @@ function pickAudio(formats) {
   return mp4 || audios.sort(byBitrate)[0] || null;
 }
 
-async function resolveStream(videoId, force) {
+async function resolveStream(videoId, force, trace) {
+  trace = trace || [];
   const hit = cache.get(videoId);
   if (!force && hit && hit.exp > Date.now()) return hit;
   for (const c of CLIENTS) {
@@ -57,9 +58,11 @@ async function resolveStream(videoId, force) {
         timeout: 15000
       });
       const d = res.data || {};
-      if (!d.playabilityStatus || d.playabilityStatus.status !== 'OK') continue;
+      const ps = d.playabilityStatus || {};
       const sd = d.streamingData || {};
-      const best = pickAudio([].concat(sd.formats || [], sd.adaptiveFormats || []));
+      const all = [].concat(sd.formats || [], sd.adaptiveFormats || []);
+      const best = ps.status === 'OK' ? pickAudio(all) : null;
+      trace.push({ client: c.id, status: ps.status || null, reason: ps.reason || null, formats: all.length, formats_with_url: all.filter((f) => f.url).length, has_cipher: all.some((f) => f.signatureCipher || f.cipher), has_hls: !!sd.hlsManifestUrl, audio_picked: !!best });
       if (!best) continue;
       const ttl = Math.max(60, (parseInt(sd.expiresInSeconds, 10) || 1200) - 120) * 1000;
       const out = {
@@ -72,7 +75,7 @@ async function resolveStream(videoId, force) {
       cache.set(videoId, out);
       if (cache.size > 200) cache.delete(cache.keys().next().value);
       return out;
-    } catch (e) { /* coba client berikutnya */ }
+    } catch (e) { trace.push({ client: c.id, error: e.message, http: e.response && e.response.status || null }); }
   }
   return null;
 }
@@ -90,14 +93,20 @@ async function handler(req, res) {
   const id = String((req.query && req.query.id) || '');
   if (!/^[\w-]{11}$/.test(id)) { res.statusCode = 400; res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ status: false, error: 'id tidak valid' })); }
   const range = req.headers.range || 'bytes=0-';
+  const trace = [];
+  if (req.query && req.query.debug) {
+    const info = await resolveStream(id, true, trace);
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify({ ok: !!info, mime: info && info.mime, trace }, null, 2));
+  }
   let up = null;
   try {
-    let info = await resolveStream(id, false);
-    if (!info) throw new Error('stream tidak ditemukan');
+    let info = await resolveStream(id, false, trace);
+    if (!info) throw new Error('stream tidak ditemukan: ' + JSON.stringify(trace));
     try {
       up = await openUpstream(info, range);
     } catch (e) {
-      info = await resolveStream(id, true); // URL kedaluwarsa / 403 -> ambil ulang sekali
+      info = await resolveStream(id, true, trace); // URL kedaluwarsa / 403 -> ambil ulang sekali
       if (!info) throw e;
       up = await openUpstream(info, range);
     }
