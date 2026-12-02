@@ -834,7 +834,15 @@
       pl._retrySrc = null;
       errorStreak++;
       if (errorStreak >= getPlaylist().length) { errorStreak = 0; try { showToast('Semua lagu gagal dimuat', 'error'); } catch (e) {} return; }
-      try { showToast((getPlaylist()[currentIndex] || {}).type === 'yt' ? 'Lagu YouTube ini tidak bisa diputar, lanjut ke berikutnya' : 'Lagu gagal dimuat (kode ' + code + '), lanjut ke berikutnya', 'error'); } catch (e) {}
+      try {
+        const failed = getPlaylist()[currentIndex] || {};
+        if (failed.type === 'yt') {
+          // diagnosa v2: tampilkan kode error <audio> + status HTTP endpoint
+          fetch(failed.url, { headers: { Range: 'bytes=0-1' } })
+            .then(async r => { const t = r.ok ? '' : (await r.text()).replace(/\s+/g, ' ').slice(0, 140); showToast('YT gagal v2 | kode ' + code + ' | HTTP ' + r.status + ' ' + t, 'error'); })
+            .catch(e => { try { showToast('YT gagal v2 | kode ' + code + ' | ' + e.message, 'error'); } catch (x) {} });
+        } else showToast('Lagu gagal dimuat (kode ' + code + '), lanjut ke berikutnya', 'error');
+      } catch (e) {}
       // Lanjut ke lagu berikutnya (lagu manual) TANPA mereset errorStreak
       userPausedManually = false; loadItem(currentIndex + 1); updateMusicUI(); _tryPlayMusic();
     });
