@@ -1,53 +1,102 @@
+
 // api/am-send-link.mjs
-// Proxy server-side ke am.noxxyrorr.biz.id supaya tidak kena CORS dari browser.
+// AM Premium V2 - Axios Proxy
+// Compatible dengan alightmotion5.js
+
+import axios from 'axios';
 import crypto from 'node:crypto';
+
+const BASE_URL = 'https://am.noxxyrorr.biz.id';
+
+function createClient(deviceFP, vipKey = null) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json, text/plain, */*',
+    'Origin': BASE_URL,
+    'Referer': `${BASE_URL}/`,
+    'X-Device-FP': deviceFP
+  };
+
+  if (vipKey) headers['X-VIP-Key'] = vipKey;
+
+  return axios.create({
+    baseURL: BASE_URL,
+    timeout: 30000,
+    headers,
+    validateStatus: () => true
+  });
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, message: 'Method not allowed' });
+    return res.status(405).json({
+      ok: false,
+      message: 'Method not allowed'
+    });
   }
 
   try {
     let body = req.body;
-    if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-    const { email } = body || {};
+
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = {};
+      }
+    }
+
+    const { email, vipKey = null } = body || {};
+
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ ok: false, message: 'Email tidak valid' });
-    }
-
-    const fp = crypto.randomBytes(16).toString('hex');
-
-    let upstream;
-    try {
-      upstream = await fetch('https://am.noxxyrorr.biz.id/api/send-link', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json, text/plain, */*',
-          'Origin': 'https://am.noxxyrorr.biz.id',
-          'Referer': 'https://am.noxxyrorr.biz.id/',
-          'X-Device-FP': fp,
-        },
-        body: JSON.stringify({ email }),
+      return res.status(400).json({
+        ok: false,
+        message: 'Email tidak valid'
       });
-    } catch (netErr) {
-      return res.status(502).json({ ok: false, message: `Gagal konek ke upstream: ${netErr.message}`, debug: { stage: 'fetch', error: String(netErr) } });
     }
 
-    const text = await upstream.text();
-    let data = null;
-    try { data = JSON.parse(text); } catch (e) {}
+    const deviceFP = crypto.randomBytes(16).toString('hex');
+    const api = createClient(deviceFP, vipKey);
 
-    if (!upstream.ok || !data || !data.ok) {
+    const response = await api.post('/api/send-link', {
+      email,
+      ...(vipKey ? { vipKey } : {})
+    });
+
+    const data = response.data;
+
+    if (response.status < 200 ||
+        response.status >= 300 ||
+        !data?.ok) {
       return res.status(502).json({
         ok: false,
-        message: (data && data.message) || `Upstream status ${upstream.status}`,
-        debug: { stage: 'upstream-response', status: upstream.status, bodySnippet: text.slice(0, 500) },
+        message: data?.message || `Upstream HTTP ${response.status}`,
+        debug: {
+          stage: 'send-link',
+          status: response.status,
+          upstreamMessage: data?.message || null
+        }
       });
     }
 
-    return res.status(200).json({ ...data, fp });
-  } catch (e) {
-    return res.status(500).json({ ok: false, message: `Proxy error: ${e.message}`, debug: { stage: 'handler', error: String((e && e.stack) || e) } });
+    return res.status(200).json({
+      ...data,
+      fp: deviceFP
+    });
+
+  } catch (error) {
+    console.error('[AM V2 SEND ERROR]', error);
+
+    return res.status(502).json({
+      ok: false,
+      message: error.response?.data?.message ||
+        error.message ||
+        'Gagal menghubungi AM API',
+      debug: {
+        stage: 'send-link-request',
+        status: error.response?.status || null,
+        error: error.code || error.message
+      }
+    });
   }
 }
