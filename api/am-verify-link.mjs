@@ -1,31 +1,11 @@
-
 // api/am-verify-link.mjs
-// AM Premium V2 - Axios Proxy
+// AM Premium V2 - Got-Scraping Proxy (Bypass Cloudflare 403)
 // Compatible dengan alightmotion5.js
 
-import axios from 'axios';
+import { gotScraping } from 'got-scraping';
 import crypto from 'node:crypto';
 
 const BASE_URL = 'https://am.noxxyrorr.biz.id';
-
-function createClient(deviceFP, vipKey = null) {
-  const headers = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json, text/plain, */*',
-    'Origin': BASE_URL,
-    'Referer': `${BASE_URL}/`,
-    'X-Device-FP': deviceFP
-  };
-
-  if (vipKey) headers['X-VIP-Key'] = vipKey;
-
-  return axios.create({
-    baseURL: BASE_URL,
-    timeout: 30000,
-    headers,
-    validateStatus: () => true
-  });
-}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -77,35 +57,43 @@ export default async function handler(req, res) {
     }
 
     const deviceFP = fp || crypto.randomBytes(16).toString('hex');
-    const api = createClient(deviceFP, vipKey);
 
-    // Samakan payload dengan plugin alightmotion5.js.
-    const verifyBody = {
-      email,
-      magicLink,
-      cookie,
-      ...(vipKey ? { vipKey } : {})
-    };
+    // Menggunakan got-scraping untuk menembus 403 Cloudflare
+    const response = await gotScraping({
+      url: `${BASE_URL}/api/verify-link`,
+      method: 'POST',
+      json: {
+        email,
+        magicLink,
+        cookie,
+        ...(vipKey ? { vipKey } : {})
+      },
+      headers: {
+        'X-Device-FP': deviceFP,
+        ...(vipKey ? { 'X-VIP-Key': vipKey } : {})
+      },
+      timeout: { request: 30000 },
+      throwHttpErrors: false
+    });
 
-    // customOrderId tidak dikirim ke upstream.
-    const response = await api.post(
-      '/api/verify-link',
-      verifyBody
-    );
-
-    const data = response.data;
+    let data;
+    try {
+      data = JSON.parse(response.body);
+    } catch {
+      data = { ok: false, message: 'Invalid JSON response from upstream' };
+    }
 
     if (
-      response.status < 200 ||
-      response.status >= 300 ||
+      response.statusCode < 200 ||
+      response.statusCode >= 300 ||
       !data?.ok
     ) {
       return res.status(502).json({
         ok: false,
-        message: data?.message || `Upstream HTTP ${response.status}`,
+        message: data?.message || `Upstream HTTP ${response.statusCode}`,
         debug: {
           stage: 'verify-link',
-          status: response.status,
+          status: response.statusCode,
           upstreamMessage: data?.message || null
         }
       });
@@ -124,12 +112,10 @@ export default async function handler(req, res) {
 
     return res.status(502).json({
       ok: false,
-      message: error.response?.data?.message ||
-        error.message ||
-        'Gagal memproses verifikasi',
+      message: error.message || 'Gagal memproses verifikasi',
       debug: {
         stage: 'verify-link-request',
-        status: error.response?.status || null,
+        status: error.response?.statusCode || null,
         error: error.code || error.message
       }
     });

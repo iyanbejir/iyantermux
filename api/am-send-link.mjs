@@ -1,31 +1,11 @@
-
 // api/am-send-link.mjs
-// AM Premium V2 - Axios Proxy
+// AM Premium V2 - Got-Scraping Proxy (Bypass Cloudflare 403)
 // Compatible dengan alightmotion5.js
 
-import axios from 'axios';
+import { gotScraping } from 'got-scraping';
 import crypto from 'node:crypto';
 
 const BASE_URL = 'https://am.noxxyrorr.biz.id';
-
-function createClient(deviceFP, vipKey = null) {
-  const headers = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json, text/plain, */*',
-    'Origin': BASE_URL,
-    'Referer': `${BASE_URL}/`,
-    'X-Device-FP': deviceFP
-  };
-
-  if (vipKey) headers['X-VIP-Key'] = vipKey;
-
-  return axios.create({
-    baseURL: BASE_URL,
-    timeout: 30000,
-    headers,
-    validateStatus: () => true
-  });
-}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -38,6 +18,7 @@ export default async function handler(req, res) {
   try {
     let body = req.body;
 
+    // Handle body jika berupa string (kadang terjadi di Vercel)
     if (typeof body === 'string') {
       try {
         body = JSON.parse(body);
@@ -56,24 +37,41 @@ export default async function handler(req, res) {
     }
 
     const deviceFP = crypto.randomBytes(16).toString('hex');
-    const api = createClient(deviceFP, vipKey);
 
-    const response = await api.post('/api/send-link', {
-      email,
-      ...(vipKey ? { vipKey } : {})
+    // Menggunakan got-scraping untuk menembus 403 Cloudflare
+    const response = await gotScraping({
+      url: `${BASE_URL}/api/send-link`,
+      method: 'POST',
+      json: {
+        email,
+        ...(vipKey ? { vipKey } : {})
+      },
+      headers: {
+        'X-Device-FP': deviceFP,
+        ...(vipKey ? { 'X-VIP-Key': vipKey } : {})
+      },
+      timeout: { request: 30000 },
+      throwHttpErrors: false // Kita handle error manual
     });
 
-    const data = response.data;
+    let data;
+    try {
+      data = JSON.parse(response.body);
+    } catch {
+      data = { ok: false, message: 'Invalid JSON response from upstream' };
+    }
 
-    if (response.status < 200 ||
-        response.status >= 300 ||
-        !data?.ok) {
+    if (
+      response.statusCode < 200 ||
+      response.statusCode >= 300 ||
+      !data?.ok
+    ) {
       return res.status(502).json({
         ok: false,
-        message: data?.message || `Upstream HTTP ${response.status}`,
+        message: data?.message || `Upstream HTTP ${response.statusCode}`,
         debug: {
           stage: 'send-link',
-          status: response.status,
+          status: response.statusCode,
           upstreamMessage: data?.message || null
         }
       });
@@ -89,12 +87,10 @@ export default async function handler(req, res) {
 
     return res.status(502).json({
       ok: false,
-      message: error.response?.data?.message ||
-        error.message ||
-        'Gagal menghubungi AM API',
+      message: error.message || 'Gagal menghubungi AM API',
       debug: {
         stage: 'send-link-request',
-        status: error.response?.status || null,
+        status: error.response?.statusCode || null,
         error: error.code || error.message
       }
     });
