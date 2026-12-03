@@ -14,13 +14,14 @@ module.exports = async (req, res) => {
     });
     const r = await fetch('https://apiii-xrina.my.id/canvas/auralys?' + p, { signal: AbortSignal.timeout(55000) });
     const buf = Buffer.from(await r.arrayBuffer());
-    const c = buf.toString('utf8', 0, 1);
-    if (!buf.length || c === '{' || c === '[') {
-      let m = 'Respons API bukan gambar.';
-      try { const j = JSON.parse(buf.toString('utf8')); m = j.message || j.error || m; } catch (e) {}
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50, isJpg = buf[0] === 0xFF && buf[1] === 0xD8, isWebp = buf[8] === 0x57 && buf[9] === 0x45;
+    if (!buf.length || !(isPng || isJpg || isWebp)) {
+      const txt = buf.toString('utf8', 0, 300);
+      let m = 'API Auralys tidak mengembalikan gambar (HTTP ' + r.status + ').';
+      try { const j = JSON.parse(txt); m = j.message || j.error || m; } catch (e) { if (txt.trim()) m += ' ' + txt.trim().slice(0, 120); }
       return res.status(502).json({ status: false, message: m });
     }
-    res.setHeader('Content-Type', r.headers.get('content-type') || 'image/png');
+    res.setHeader('Content-Type', isPng ? 'image/png' : isJpg ? 'image/jpeg' : 'image/webp');
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(buf);
   } catch (e) {
