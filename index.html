@@ -1974,15 +1974,27 @@
             <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="email" id="amv2-email" placeholder="Masukkan email target" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <button onclick="sendAMLinkV2()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Kirim Magic Link</button>
-              <div id="amv2-step2" class="hidden space-y-3 pt-4 border-t border-white/10 mt-4">
-                <p class="text-xs text-zinc-400 font-medium">Tempel magic link dari email:</p>
-                <input type="url" id="amv2-magic-link" placeholder="https://..." class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-                <button onclick="verifyAMLinkV2()" class="w-full bg-white/10 border border-white/20 text-white font-bold rounded-xl px-4 py-3.5 text-sm hover:bg-white/20 transition-colors">Verifikasi Premium</button>
+            <div class="border-t border-white/10 pt-5">
+              <div class="bg-white/5 rounded-xl p-6 border border-white/10 text-center">
+                <p class="text-2xl mb-2">🛠️</p>
+                <p class="font-extrabold text-base text-white tracking-widest uppercase">Maintenance</p>
               </div>
-              <div id="amv2-result" class="hidden"></div>
+            </div>
+          </div>
+        </div>
+        <div id="feat-mdown" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-mdown')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-tt"></div>
+              <div><h4 class="font-bold text-base text-white">MediaDown</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">TikTok, IG, YouTube, FB, X</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="url" id="md-url" placeholder="Tempel link video / postingan" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <button onclick="mediaDownRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Ambil Media</button>
+              <div id="md-result" class="hidden mt-3"></div>
             </div>
           </div>
         </div>
@@ -2083,43 +2095,6 @@
               <p class="text-[10px] text-zinc-400">Foto otomatis diperkecil max 1280px sebelum diproses. Proses pertama bisa agak lama.</p>
               <button onclick="removeBgRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Hapus Background</button>
               <div id="rmbg-result" class="hidden mt-3"></div>
-            </div>
-          </div>
-        </div>
-        <div id="feat-auralys" class="wanz-card overflow-hidden feature-item">
-          <button onclick="toggleFeature('feat-auralys')" class="w-full flex items-center justify-between p-5 text-left">
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box ti ti-img"></div>
-              <div><h4 class="font-bold text-base text-white">Auralys Canvas</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Foto + 4 card musik estetik</p></div>
-            </div>
-            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="file" id="aur-file" accept="image/png,image/jpeg,image/webp" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-white/10 file:text-white file:text-xs file:font-bold cursor-pointer">
-              <input type="text" id="aur-l1" maxlength="40" placeholder="Lagu 1 (default: December)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <input type="text" id="aur-l2" maxlength="40" placeholder="Lagu 2 (default: just give me a reason)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <input type="text" id="aur-l3" maxlength="40" placeholder="Lagu 3 (default: gunslinger)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <input type="text" id="aur-l4" maxlength="40" placeholder="Lagu 4 (default: payphone)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <p class="text-[10px] text-zinc-400">Upload 1 gambar (karakter). Background mengikuti gambar, card musik di belakang karakter. Kosongkan judul untuk pakai default.</p>
-              <button onclick="auralysRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Buat Auralys</button>
-              <div id="aur-result" class="hidden mt-3"></div>
-            </div>
-          </div>
-        </div>
-        <div id="feat-mdown" class="wanz-card overflow-hidden feature-item">
-          <button onclick="toggleFeature('feat-mdown')" class="w-full flex items-center justify-between p-5 text-left">
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box ti ti-tt"></div>
-              <div><h4 class="font-bold text-base text-white">MediaDown</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">TikTok, IG, YouTube, FB, X</p></div>
-            </div>
-            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="feature-content">
-            <div class="space-y-3 border-t border-white/10 pt-5">
-              <input type="url" id="md-url" placeholder="Tempel link video / postingan" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
-              <button onclick="mediaDownRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Ambil Media</button>
-              <div id="md-result" class="hidden mt-3"></div>
             </div>
           </div>
         </div>
@@ -2251,38 +2226,6 @@
           </div>
           ${devPanel}
           <div class="space-y-2">${stockHTML}</div>
-        </div>
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-white/20 to-transparent my-6"></div>
-        <div id="shop-panel" class="wanz-card overflow-hidden feature-item ${sectionOpenClass}">
-          <div class="w-full flex items-center justify-between p-5 ${cursorClass}" ${panelToggleAttr}>
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></div>
-              <div><h4 class="font-bold text-base text-white">Panel Pterodactyl</h4><p class="text-[11px] text-zinc-400 mt-0.5">Script & Bot</p></div>
-            </div>
-            ${panelChevron}
-          </div>
-          <div class="feature-content !px-5">
-            <div class="pt-4 border-t border-white/10">
-              <div class="flex gap-2 mb-4">
-                <input type="text" id="promo-input" placeholder="KODE PROMO" value="${isPromoActive ? 'IYAN ATOMIC' : ''}" class="flex-1 modern-input bg-input rounded-lg px-3 py-2.5 text-xs text-white tracking-widest uppercase" ${isPromoActive ? 'disabled' : ''}>
-                <button onclick="applyPromo()" class="btn-primary font-bold rounded-lg px-5 text-xs tracking-wider ${isPromoActive ? 'hidden' : ''}">PAKAI</button>
-                <button onclick="clearPromo()" class="bg-white/10 text-white border border-white/10 font-bold rounded-lg px-5 text-xs tracking-wider hover:bg-white/20 transition-colors ${isPromoActive ? '' : 'hidden'}">HAPUS</button>
-              </div>
-              <div class="grid grid-cols-2 gap-3 mb-4">${panelGridHTML}</div>
-            </div>
-          </div>
-        </div>
-        <div id="shop-script" class="wanz-card overflow-hidden feature-item ${sectionOpenClass}">
-          <div class="w-full flex items-center justify-between p-5 ${cursorClass}" ${scriptToggleAttr}>
-            <div class="flex items-center gap-4">
-              <div class="wanz-icon-box bg-white/5"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></div>
-              <div><h4 class="font-bold text-base text-white">SC GUEST GEN</h4><p class="text-[11px] text-zinc-400 mt-0.5">Premium Script</p></div>
-            </div>
-            ${scriptChevron}
-          </div>
-          <div class="feature-content !px-5">
-            <div class="pt-4 border-t border-white/10"><div class="space-y-2">${scriptHTML}</div></div>
-          </div>
         </div>
       </div>
     `;
@@ -3191,71 +3134,6 @@
     finally { toolBtn(sel, false, 'Hapus Background'); }
   }
 
-
-  // ── Auralys Canvas ──
-  // ── Auralys: siapkan gambar (banyak fallback, kalau gagal decode kirim file asli) ──
-  async function auralysPrepare(file) {
-    const MAX = 1280;
-    const loadImg = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('decode')); im.src = src; });
-    let src = null, w = 0, h = 0;
-    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; } catch (e) {}
-    if (!src) { try { src = await createImageBitmap(file); w = src.width; h = src.height; } catch (e) {} }
-    if (!src) {
-      const u = URL.createObjectURL(file);
-      try { src = await loadImg(u); w = src.naturalWidth; h = src.naturalHeight; } catch (e) {}
-      URL.revokeObjectURL(u);
-    }
-    if (!src) {
-      try {
-        const du = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
-        src = await loadImg(du); w = src.naturalWidth; h = src.naturalHeight;
-      } catch (e) {}
-    }
-    if (src && w && h) {
-      const k = Math.min(1, MAX / Math.max(w, h));
-      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-      const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, c.width, c.height);
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-      if (blob) return { blob, mime: 'image/jpeg', name: 'auralys.jpg' };
-    }
-    // fallback: kirim file asli apa adanya
-    if (file.size > 4 * 1024 * 1024) throw new Error('Gambar tidak bisa diproses browser & lebih dari 4 MB. Coba screenshot/convert ke JPG/PNG dulu.');
-    return { blob: file, mime: file.type || 'image/jpeg', name: file.name || 'auralys.jpg' };
-  }
-
-  async function auralysRun() {
-    const f = document.getElementById('aur-file')?.files?.[0];
-    if (!f) return alert('Pilih gambar dulu!');
-    if (!/^image\//.test(f.type)) return alert('File harus berupa gambar.');
-    const v = (id, d) => (document.getElementById(id)?.value.trim() || d);
-    const sel = 'button[onclick="auralysRun()"]';
-    toolBtn(sel, true, '⏳ Mengupload gambar...');
-    toolBox('aur-result', skeletonMedia());
-    try {
-      const pr = await auralysPrepare(f);
-      const up = await toolApi('/api/to-url', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-filename': encodeURIComponent(pr.name), 'x-mime': pr.mime }, body: pr.blob }, 90000);
-      if (!up.ok) throw new Error(await toolReadError(up));
-      const uj = await up.json();
-      if (!uj.status || !uj.url) throw new Error(uj.message || 'Upload gambar gagal');
-      toolBtn(sel, true, '⏳ Membuat canvas...');
-      const qs = new URLSearchParams({ image: uj.url, lagu1: v('aur-l1', 'December'), lagu2: v('aur-l2', 'just give me a reason'), lagu3: v('aur-l3', 'gunslinger'), lagu4: v('aur-l4', 'payphone') });
-      const res = await toolApi('/api/auralys?' + qs, {}, 70000);
-      if (!res.ok) throw new Error(await toolReadError(res));
-      const buf = await res.arrayBuffer();
-      const b = new Uint8Array(buf.slice(0, 12));
-      const isPng = b[0] === 0x89 && b[1] === 0x50, isJpg = b[0] === 0xFF && b[1] === 0xD8, isWebp = b[8] === 0x57 && b[9] === 0x45;
-      if (!(isPng || isJpg || isWebp)) {
-        let m = 'Respons API bukan gambar.';
-        try { const j = JSON.parse(new TextDecoder().decode(buf.slice(0, 500))); m = j.message || j.error || m; } catch (e) {}
-        throw new Error(m);
-      }
-      const out = new Blob([buf], { type: isPng ? 'image/png' : isJpg ? 'image/jpeg' : 'image/webp' });
-      if (window._aurUrl) URL.revokeObjectURL(window._aurUrl);
-      const url = window._aurUrl = URL.createObjectURL(out);
-      toolBox('aur-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center"><img src="${url}" class="w-full rounded-lg mb-3" alt="Auralys Canvas"><a href="${url}" download="auralys.png" class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">Download Gambar</a></div>`);
-    } catch (e) { toolErr('aur-result', e.message); }
-    finally { toolBtn(sel, false, 'Buat Auralys'); }
-  }
 
   // ── MediaDown ──
   async function mediaDownRun() {
