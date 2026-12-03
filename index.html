@@ -3193,6 +3193,36 @@
 
 
   // ── Auralys Canvas ──
+  // ── Auralys: siapkan gambar (banyak fallback, kalau gagal decode kirim file asli) ──
+  async function auralysPrepare(file) {
+    const MAX = 1280;
+    const loadImg = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('decode')); im.src = src; });
+    let src = null, w = 0, h = 0;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; } catch (e) {}
+    if (!src) { try { src = await createImageBitmap(file); w = src.width; h = src.height; } catch (e) {} }
+    if (!src) {
+      const u = URL.createObjectURL(file);
+      try { src = await loadImg(u); w = src.naturalWidth; h = src.naturalHeight; } catch (e) {}
+      URL.revokeObjectURL(u);
+    }
+    if (!src) {
+      try {
+        const du = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+        src = await loadImg(du); w = src.naturalWidth; h = src.naturalHeight;
+      } catch (e) {}
+    }
+    if (src && w && h) {
+      const k = Math.min(1, MAX / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+      if (blob) return { blob, mime: 'image/jpeg', name: 'auralys.jpg' };
+    }
+    // fallback: kirim file asli apa adanya
+    if (file.size > 4 * 1024 * 1024) throw new Error('Gambar tidak bisa diproses browser & lebih dari 4 MB. Coba screenshot/convert ke JPG/PNG dulu.');
+    return { blob: file, mime: file.type || 'image/jpeg', name: file.name || 'auralys.jpg' };
+  }
+
   async function auralysRun() {
     const f = document.getElementById('aur-file')?.files?.[0];
     if (!f) return alert('Pilih gambar dulu!');
@@ -3202,8 +3232,8 @@
     toolBtn(sel, true, '⏳ Mengupload gambar...');
     toolBox('aur-result', skeletonMedia());
     try {
-      const blob = await rmbgPrepare(f);
-      const up = await toolApi('/api/to-url', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-filename': encodeURIComponent('auralys.jpg'), 'x-mime': 'image/jpeg' }, body: blob }, 90000);
+      const pr = await auralysPrepare(f);
+      const up = await toolApi('/api/to-url', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-filename': encodeURIComponent(pr.name), 'x-mime': pr.mime }, body: pr.blob }, 90000);
       if (!up.ok) throw new Error(await toolReadError(up));
       const uj = await up.json();
       if (!uj.status || !uj.url) throw new Error(uj.message || 'Upload gambar gagal');
@@ -3211,8 +3241,15 @@
       const qs = new URLSearchParams({ image: uj.url, lagu1: v('aur-l1', 'December'), lagu2: v('aur-l2', 'just give me a reason'), lagu3: v('aur-l3', 'gunslinger'), lagu4: v('aur-l4', 'payphone') });
       const res = await toolApi('/api/auralys?' + qs, {}, 70000);
       if (!res.ok) throw new Error(await toolReadError(res));
-      const out = await res.blob();
-      if (!/^image\//.test(out.type)) throw new Error('Respons API bukan gambar.');
+      const buf = await res.arrayBuffer();
+      const b = new Uint8Array(buf.slice(0, 12));
+      const isPng = b[0] === 0x89 && b[1] === 0x50, isJpg = b[0] === 0xFF && b[1] === 0xD8, isWebp = b[8] === 0x57 && b[9] === 0x45;
+      if (!(isPng || isJpg || isWebp)) {
+        let m = 'Respons API bukan gambar.';
+        try { const j = JSON.parse(new TextDecoder().decode(buf.slice(0, 500))); m = j.message || j.error || m; } catch (e) {}
+        throw new Error(m);
+      }
+      const out = new Blob([buf], { type: isPng ? 'image/png' : isJpg ? 'image/jpeg' : 'image/webp' });
       if (window._aurUrl) URL.revokeObjectURL(window._aurUrl);
       const url = window._aurUrl = URL.createObjectURL(out);
       toolBox('aur-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center"><img src="${url}" class="w-full rounded-lg mb-3" alt="Auralys Canvas"><a href="${url}" download="auralys.png" class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">Download Gambar</a></div>`);
