@@ -373,6 +373,106 @@
   /* ═════════ MOTION: card masuk + hover ═════════ */
   .m-anim { transition-property: background-color, border-color, box-shadow !important; }
   .m-anim:active { transform: none; }
+  /* ═════════ FLOATING DOCK + MINI PLAYER (gaya YT Music) ═════════ */
+  :root { --dock-bg: rgba(22,22,28,0.58); --dock-border: rgba(255,255,255,0.2); --dock-active: rgba(255,255,255,0.16); --dock-h: 62px; --dock-gap: 18px; --dock-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  body.light-mode { --dock-bg: rgba(255,255,255,0.72); --dock-border: rgba(0,0,0,0.1); --dock-active: rgba(0,0,0,0.08); }
+  #main-content { padding-bottom: calc(var(--dock-h) + 3.5rem + env(safe-area-inset-bottom, 0px)); }
+  body.has-mini #main-content { padding-bottom: calc(var(--dock-h) * 2 + 4.5rem + env(safe-area-inset-bottom, 0px)); }
+
+  .dock, .mini-player {
+    background: var(--dock-bg); border: 1px solid var(--dock-border);
+    -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.05);
+  }
+  .dock {
+    position: absolute; z-index: 30; left: var(--dock-gap); right: var(--dock-gap); bottom: var(--dock-bottom);
+    height: var(--dock-h); border-radius: 999px; overflow: hidden;
+    transition: right 0.5s var(--ease-out-expo);
+  }
+  .dock-items { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; padding: 6px; transition: opacity 0.22s var(--ease-smooth) 0.12s; }
+  .dock .nav-btn { flex: 1; min-width: 0; height: 100%; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; opacity: 0.62; color: var(--text-color); }
+  .dock .nav-btn span { font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
+  .dock .nav-btn svg { width: 22px; height: 22px; }
+  .dock .nav-btn.active { opacity: 1; background: var(--dock-active); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); }
+  .dock .nav-btn.f.active svg > path:first-child, .dock .nav-btn.f.active svg > polygon { fill: currentColor; fill-opacity: 0.92; }
+  .dock .nav-btn.f.active svg > path:not(:first-child), .dock .nav-btn.f.active svg > polyline { stroke: var(--btn-text); }
+  #nav-profile-avatar { width: 22px; height: 22px; }
+
+  .dock-mini { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-color); opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease-smooth); }
+  #dock-mini-icon { display: flex; align-items: center; justify-content: center; }
+  #dock-mini-icon > * { width: 26px; height: 26px; }
+  body.dock-collapsed .dock { right: calc(100% - var(--dock-gap) - var(--dock-h)); }
+  body.dock-collapsed .dock-items { opacity: 0; pointer-events: none; transition-delay: 0s; }
+  body.dock-collapsed .dock-mini { opacity: 1; pointer-events: auto; transition-delay: 0.2s; }
+
+  .mini-player {
+    position: absolute; z-index: 29; left: var(--dock-gap); right: var(--dock-gap);
+    bottom: calc(var(--dock-bottom) + var(--dock-h) + 10px); height: 62px; border-radius: 999px; overflow: hidden;
+    display: flex; align-items: center; gap: 12px; padding: 0 10px 0 9px; cursor: pointer; color: var(--text-color);
+    opacity: 0; transform: translateY(18px) scale(0.97); pointer-events: none;
+    transition: opacity 0.3s var(--ease-smooth), transform 0.45s var(--ease-out-expo), bottom 0.5s var(--ease-out-expo), left 0.5s var(--ease-out-expo);
+  }
+  .mini-player.show { opacity: 1; transform: none; pointer-events: auto; }
+  /* Liquid glass monokrom (tanpa warna dari cover) */
+  .mini-player {
+    --mp-glass: linear-gradient(135deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.12) 100%);
+    background: var(--mp-glass), rgba(28,28,30,0.42);
+    -webkit-backdrop-filter: blur(30px) saturate(0%) brightness(1.05); backdrop-filter: blur(30px) saturate(0%) brightness(1.05);
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.38), inset 0 1.5px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 22px rgba(255,255,255,0.05);
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  }
+  body.light-mode .mini-player {
+    --mp-glass: linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.25) 50%, rgba(255,255,255,0.55) 100%);
+    background: var(--mp-glass), rgba(235,235,238,0.45);
+    border: 1px solid rgba(255,255,255,0.8);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.14), inset 0 1.5px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.06);
+  }
+  .mini-player::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 90% at 15% 0%, rgba(255,255,255,0.28), transparent 55%); opacity: 0.7; z-index: 0; pointer-events: none; }
+  .mini-player.dragging { transition: none !important; }
+  .mini-player.dismissing { transition: transform 0.28s var(--ease-smooth), opacity 0.28s var(--ease-smooth) !important; }
+  .mini-player > * { position: relative; z-index: 1; }
+  body.dock-collapsed .mini-player { bottom: var(--dock-bottom); left: calc(var(--dock-gap) + var(--dock-h) + 10px); }
+  @keyframes miniSpin { to { transform: rotate(360deg); } }
+  .mini-cover { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; background: #222 center / cover no-repeat; border: 2px solid rgba(255,255,255,0.85); animation: miniSpin 9s linear infinite; animation-play-state: paused; }
+  .mini-player.playing .mini-cover { animation-play-state: running; }
+  .mini-info { flex: 1; min-width: 0; line-height: 1.25; }
+  .mini-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-sub { font-size: 12px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-btn { width: 38px; height: 38px; min-width: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-color); background: transparent; border: 0; }
+  .mini-btn.main { width: 46px; height: 46px; min-width: 46px; background: var(--btn-bg); color: var(--btn-text); }
+  .mini-btn.heart-on { color: #ff4d6d; }
+  .fab-support { bottom: calc(var(--dock-bottom) + var(--dock-h) + 18px); transition: bottom 0.5s var(--ease-out-expo), transform 0.2s var(--ease-smooth); }
+  body.has-mini .fab-support { bottom: calc(var(--dock-bottom) + var(--dock-h) * 2 + 28px); }
+  body.has-mini.dock-collapsed .fab-support { bottom: calc(var(--dock-bottom) + var(--dock-h) + 18px); }
+
+
+  /* ═════════ PERF SCROLL (tampilan tidak berubah) ═════════ */
+  .stock-card { content-visibility: auto; contain-intrinsic-size: auto 150px; transition-property: border-color, background-color, box-shadow !important; }
+  #main-content { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+  .dock { transform: translateZ(0); }
+  .dock, .mini-player { will-change: transform; }
+  .dock { -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+  .mini-player { -webkit-backdrop-filter: blur(20px) saturate(0%) brightness(1.05); backdrop-filter: blur(20px) saturate(0%) brightness(1.05); }
+  .fab-support { will-change: transform; }
+
+  /* ═════════ STOCK ID — adaptasi mode cerah (mode gelap tidak diubah) ═════════ */
+  body.light-mode .stock-card { background: #ffffff; border-color: rgba(0,0,0,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+  body.light-mode .stock-card:hover { border-color: rgba(0,0,0,0.22); }
+  body.light-mode .stock-card.stock-fav { border-color: rgba(234,179,8,0.6); }
+  body.light-mode .stock-card .text-yellow-400 { color: #ca8a04 !important; }
+  body.light-mode .stock-card .stock-buy { background: #000; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  body.light-mode .stock-card .stock-buy:hover { background: #27272a; }
+  body.light-mode .stock-card .stock-off { background: #f0f0f2; color: #a1a1aa; }
+  body.light-mode .stock-card .stock-ready { background: rgba(22,163,74,0.08); color: #16a34a; border-color: rgba(22,163,74,0.3); }
+  body.light-mode .stock-card .stock-sold { background: rgba(220,38,38,0.06); color: #dc2626; border-color: rgba(220,38,38,0.3); }
+  body.light-mode .stock-card .stock-act { background: #f4f4f5; border-color: rgba(0,0,0,0.1); }
+  body.light-mode .stock-card .stock-del { background: rgba(220,38,38,0.06); border-color: rgba(220,38,38,0.25); color: #dc2626; }
+  body.light-mode .stock-dev { background: #ffffff; border-color: rgba(0,0,0,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+  body.light-mode .stock-dev input { background: #f4f4f5; border-color: rgba(0,0,0,0.12); color: #09090b; }
+  body.light-mode .stock-dev input::placeholder { color: #71717a; }
+  body.light-mode .stock-dev .stock-add { background: #000; color: #fff; }
+  body.light-mode .stock-count { background: rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.15); }
 </style>
 </head>
 <body class="flex flex-col">
@@ -515,30 +615,38 @@
     </div>
 
     <main id="main-content" class="flex-1 overflow-y-auto hide-scroll pb-24 relative z-10"></main>
-    <nav class="absolute bottom-0 left-0 right-0 z-30 glass pb-3 pt-2 px-2 border-t border-white/10">
-      <div class="flex items-center justify-around">
-        <button onclick="switchTab('profil')" class="nav-btn flex flex-col items-center gap-1 w-[50px]">
-          <div id="nav-profile-avatar" class="w-6 h-6 rounded-full overflow-hidden border border-white/20 bg-zinc-800 flex items-center justify-center"></div>
-          <span class="text-[9px] font-bold tracking-wide">Profil</span>
+    <nav id="dock" class="dock" aria-label="Navigasi utama">
+      <div class="dock-items">
+        <button onclick="switchTab('profil')" class="nav-btn">
+          <div id="nav-profile-avatar" class="rounded-full overflow-hidden border border-white/20 bg-zinc-800 flex items-center justify-center"></div>
+          <span>Profil</span>
         </button>
-        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-1 w-[50px]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-          <span class="text-[9px] font-bold tracking-wide">Home</span>
+        <button onclick="switchTab('home')" class="nav-btn f">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Home</span>
         </button>
-        <button onclick="switchTab('shop')" class="nav-btn flex flex-col items-center gap-1 w-[50px]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-          <span class="text-[9px] font-bold tracking-wide">Shop</span>
+        <button onclick="switchTab('shop')" class="nav-btn f">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span>Shop</span>
         </button>
-        <button onclick="switchTab('vercel')" class="nav-btn flex flex-col items-center gap-1 w-[50px]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
-          <span class="text-[9px] font-bold tracking-wide">Deploy</span>
+        <button onclick="switchTab('vercel')" class="nav-btn f">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+          <span>Deploy</span>
         </button>
-        <button onclick="switchTab('info')" class="nav-btn flex flex-col items-center gap-1 w-[50px]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          <span class="text-[9px] font-bold tracking-wide">Tools</span>
+        <button onclick="switchTab('info')" class="nav-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          <span>Tools</span>
         </button>
       </div>
+      <button type="button" id="dock-mini" class="dock-mini" onclick="setDockCollapsed(false)" aria-label="Buka menu"><span id="dock-mini-icon"></span></button>
     </nav>
+    <div id="mini-player" class="mini-player" onclick="openMusicMenu()">
+      <div id="mini-cover" class="mini-cover"></div>
+      <div class="mini-info"><div id="mini-title" class="mini-title"></div><div id="mini-sub" class="mini-sub"></div></div>
+      <span id="mini-heart"></span>
+      <button type="button" id="mini-play" class="mini-btn main" onclick="event.stopPropagation(); toggleMusic()" aria-label="Putar/Jeda"></button>
+      <button type="button" class="mini-btn" onclick="event.stopPropagation(); nextTrack()" aria-label="Lagu berikutnya"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    </div>
     <a href="https://wa.me/639753537432" target="_blank" class="fab-support">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
     </a>
@@ -664,6 +772,113 @@
     return m + ':' + String(sec).padStart(2, '0');
   }
 
+  // ── FLOATING DOCK: mengecil jadi 1 tombol saat scroll turun, melebar lagi saat scroll naik / diketuk ──
+  var dockCollapsed = false;
+  function setDockCollapsed(v) {
+    if (dockCollapsed === v) return;
+    dockCollapsed = v;
+    document.body.classList.toggle('dock-collapsed', v);
+  }
+  function updateDockMini() {
+    const slot = document.getElementById('dock-mini-icon');
+    const src = document.querySelector('#dock .nav-btn.active > svg, #dock .nav-btn.active > div');
+    if (!slot || !src) return;
+    const c = src.cloneNode(true);
+    c.removeAttribute('id');
+    slot.innerHTML = '';
+    slot.appendChild(c);
+  }
+  (function initDockScroll() {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    let last = 0, acc = 0;
+    main.addEventListener('scroll', () => {
+      const y = main.scrollTop, d = y - last; last = y;
+      if (y < 24) { acc = 0; setDockCollapsed(false); return; }
+      if (d === 0) return;
+      if ((d > 0) !== (acc > 0)) acc = 0;
+      acc += d;
+      if (acc > 28) setDockCollapsed(true);
+      else if (acc < -28) setDockCollapsed(false);
+    }, { passive: true });
+  })();
+
+  // ── MINI PLAYER: muncul saat musik berjalan, tetap ada (tombol jadi play) kalau dijeda ──
+  var miniKeep = false;
+  function updateMiniPlayer() {
+    const el = document.getElementById('mini-player');
+    if (!el) return;
+    if (isMusicPlaying) miniKeep = true;
+    document.body.classList.toggle('has-mini', miniKeep);
+    el.classList.toggle('show', miniKeep);
+    el.classList.toggle('playing', !!isMusicPlaying);
+    if (!miniKeep) return;
+    const list = getPlaylist();
+    const it = list[currentIndex] || list[0];
+    if (!it) return;
+    const cover = it.thumb || MEDIA_SESSION_INFO.artworkUrl;
+    const cv = document.getElementById('mini-cover');
+    if (cv && cv.dataset.src !== cover) { cv.dataset.src = cover; cv.style.backgroundImage = `url("${cover}")`; el.style.setProperty('--mini-cover', `url("${cover}")`); }
+    const t = document.getElementById('mini-title'); if (t) t.textContent = it.title || '';
+    const sb = document.getElementById('mini-sub'); if (sb) sb.textContent = (it.type === 'yt' ? it.sub : MEDIA_SESSION_INFO.artist) || '';
+    const pl = document.getElementById('mini-play'); if (pl) pl.innerHTML = isMusicPlaying ? MP_ICON.pause : MP_ICON.play;
+    const h = document.getElementById('mini-heart');
+    if (h) {
+      if (it.type === 'yt' && YT_ID.test(it.vid || '')) {
+        const on = ytIsFav(it.vid);
+        h.innerHTML = `<button type="button" class="mini-btn ${on ? 'heart-on' : ''}" onclick="event.stopPropagation(); ytToggleFav('${it.vid}'); updateMiniPlayer()" aria-label="Favorit">${YT_HEART(on)}</button>`;
+      } else h.innerHTML = '';
+    }
+  }
+
+  // Geser ke samping untuk menutup kartu musik (hanya saat dijeda)
+  (function initMiniSwipe() {
+    const el = document.getElementById('mini-player');
+    if (!el) return;
+    let sx = 0, sy = 0, dx = 0, drag = false, moved = false, pid = null;
+    el.addEventListener('pointerdown', e => {
+      if (isMusicPlaying || !el.classList.contains('show')) return;
+      sx = e.clientX; sy = e.clientY; dx = 0; drag = true; moved = false; pid = e.pointerId;
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== pid) return;
+      dx = e.clientX - sx;
+      if (!moved) {
+        if (Math.abs(e.clientY - sy) > Math.abs(dx) && Math.abs(e.clientY - sy) > 8) { drag = false; return; }
+        if (Math.abs(dx) < 8) return;
+        moved = true; el.classList.add('dragging');
+        try { el.setPointerCapture(pid); } catch (_) {}
+      }
+      el.style.transform = `translateX(${dx}px)`;
+      el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / (el.offsetWidth * 0.8)));
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== pid) return;
+      drag = false;
+      if (!moved) return;
+      el.classList.remove('dragging');
+      if (Math.abs(dx) > el.offsetWidth * 0.3 && !isMusicPlaying) {
+        el.classList.add('dismissing');
+        el.style.transform = `translateX(${dx > 0 ? '110%' : '-110%'})`; el.style.opacity = '0';
+        setTimeout(() => {
+          miniKeep = false;
+          el.classList.remove('dismissing', 'show');
+          el.style.transform = ''; el.style.opacity = '';
+          document.body.classList.remove('has-mini');
+        }, 280);
+      } else {
+        el.classList.add('dismissing');
+        el.style.transform = ''; el.style.opacity = '';
+        setTimeout(() => el.classList.remove('dismissing'), 300);
+      }
+      setTimeout(() => { moved = false; }, 60);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    // cegah klik (buka menu) setelah geser
+    el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
+
   function updateMusicUI() {
     const iconOn = document.getElementById('icon-music-on');
     const iconOff = document.getElementById('icon-music-off');
@@ -680,6 +895,7 @@
       }
     }
     refreshMusicMenu();
+    updateMiniPlayer();
     ytRefreshCard();
   }
 
@@ -1753,6 +1969,7 @@
     if (tab === 'premium') { const homeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick')?.includes('home')); if (homeBtn) homeBtn.classList.add('active'); }
     else { const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick')?.includes(tab)); if (activeBtn) activeBtn.classList.add('active'); }
     clearInterval(sliderInterval);
+    updateDockMini(); setDockCollapsed(false);
 
     if (tab === 'home') { renderHome(main); currentSlideIndex = 0; initSliderSwipe(); startHomeSlider(); setTimeout(() => autoPlayMusic(false), 30); }
     else if (tab === 'info') { renderInfo(main); setTimeout(() => rchApplyCooldownIfActive(), 0); }
@@ -2098,6 +2315,23 @@
             </div>
           </div>
         </div>
+        <div id="feat-rmbg2" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-rmbg2')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-anime"></div>
+              <div><h4 class="font-bold text-base text-white">Remove BG v2</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Hapus background (EZRemove AI)</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="file" id="rmbg2-file" accept="image/png,image/jpeg,image/webp" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-white/10 file:text-white file:text-xs file:font-bold cursor-pointer">
+              <p class="text-[10px] text-zinc-400">Foto otomatis diperkecil max 1280px. Proses bisa 10-60 detik.</p>
+              <button onclick="removeBg2Run()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Hapus Background</button>
+              <div id="rmbg2-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
       </div>
       <h4 class="text-sm font-bold text-white mb-3 px-1">Layanan Saya</h4>
       <div class="space-y-3 pb-8">
@@ -2117,11 +2351,11 @@
     let devPanel = '';
     if (isDeveloper) {
       devPanel = `
-        <div class="bg-black/30 rounded-xl p-4 mb-4 border border-white/10 flex flex-col gap-2">
+        <div class="stock-dev bg-black/30 rounded-xl p-4 mb-4 border border-white/10 flex flex-col gap-2">
           <h4 class="text-xs font-bold text-white">Tambah Stock ID (Developer)</h4>
           <div class="flex gap-2">
             <input type="text" id="new-uid" placeholder="Masukkan ID Baru" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-white">
-            <button onclick="addShopStock()" class="bg-white text-black font-bold rounded-lg px-4 py-2 text-xs">Tambah</button>
+            <button onclick="addShopStock()" class="stock-add bg-white text-black font-bold rounded-lg px-4 py-2 text-xs">Tambah</button>
           </div>
           <div class="mt-2 relative">
              <input type="text" oninput="devSearchQuery = this.value.toLowerCase(); renderShop(document.getElementById('main-content')); setTimeout(()=>document.getElementById('dev-search').focus(),10);" value="${devSearchQuery}" id="dev-search" placeholder="🔍 Cari ID atau Status (open/sold)..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-blue-400">
@@ -2157,12 +2391,12 @@
         let devActions = '';
         if (isDeveloper) {
           devActions = `<div class="flex gap-2 mt-3 w-full border-t border-white/10 pt-3">
-              <button onclick="toggleShopStatus('${item.id}')" class="text-[10px] font-bold px-2 py-1.5 rounded bg-white/5 border border-white/10 text-white flex-1 hover:bg-white/10 transition-colors">${isSold ? 'SET OPEN' : 'SET SOLD'}</button>
-              <button onclick="removeShopStock('${item.id}')" class="text-[10px] font-bold px-2 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 flex-1 hover:bg-red-500/20 transition-colors">Hapus</button>
+              <button onclick="toggleShopStatus('${item.id}')" class="stock-act text-[10px] font-bold px-2 py-1.5 rounded bg-white/5 border border-white/10 text-white flex-1 hover:bg-white/10 transition-colors">${isSold ? 'SET OPEN' : 'SET SOLD'}</button>
+              <button onclick="removeShopStock('${item.id}')" class="stock-del text-[10px] font-bold px-2 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 flex-1 hover:bg-red-500/20 transition-colors">Hapus</button>
             </div>`;
         }
         return `
-          <div class="group relative bg-[#121212] border ${isFav ? 'border-yellow-500/50' : 'border-[#2a2a2a] hover:border-white/20'} rounded-xl overflow-hidden transition-all duration-300 mb-3">
+          <div class="stock-card ${isFav ? 'stock-fav' : ''} group relative bg-[#121212] border ${isFav ? 'border-yellow-500/50' : 'border-[#2a2a2a] hover:border-white/20'} rounded-xl overflow-hidden transition-all duration-300 mb-3">
             <div class="flex flex-col p-4">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
@@ -2174,10 +2408,10 @@
                         <span class="font-mono text-lg font-black ${isFav ? 'text-yellow-400' : 'text-white'} tracking-wider selection:bg-white/20">${item.id}</span>
                     </div>
                 </div>
-                <div class="flex items-center gap-3"><div class="flex flex-col items-end"><span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Status</span><span class="text-[10px] font-bold px-2.5 py-1 rounded-md border ${isSold ? 'bg-red-500/5 text-red-500 border-red-500/20' : 'bg-green-500/5 text-green-500 border-green-500/20'}">${isSold ? 'SOLD' : 'READY'}</span></div></div>
+                <div class="flex items-center gap-3"><div class="flex flex-col items-end"><span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Status</span><span class="text-[10px] font-bold px-2.5 py-1 rounded-md border ${isSold ? 'stock-sold bg-red-500/5 text-red-500 border-red-500/20' : 'stock-ready bg-green-500/5 text-green-500 border-green-500/20'}">${isSold ? 'SOLD' : 'READY'}</span></div></div>
               </div>
               <div class="mt-4">
-                ${isSold ? `<button disabled class="w-full bg-[#1a1a1a] text-zinc-600 font-bold rounded-lg py-2.5 text-xs cursor-not-allowed">Tidak Tersedia</button>` : `<button onclick="buyID('${item.id}')" class="w-full bg-white text-black hover:bg-zinc-200 font-bold rounded-lg py-2.5 text-xs transition-colors shadow-[0_0_15px_rgba(255,255,255,0.1)]">Beli Sekarang</button>`}
+                ${isSold ? `<button disabled class="stock-off w-full bg-[#1a1a1a] text-zinc-600 font-bold rounded-lg py-2.5 text-xs cursor-not-allowed">Tidak Tersedia</button>` : `<button onclick="buyID('${item.id}')" class="stock-buy w-full bg-white text-black hover:bg-zinc-200 font-bold rounded-lg py-2.5 text-xs transition-colors shadow-[0_0_15px_rgba(255,255,255,0.1)]">Beli Sekarang</button>`}
               </div>
             </div>
             ${devActions}
@@ -2222,7 +2456,7 @@
         <div>
           <div class="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 mb-4 flex items-center justify-between backdrop-blur-md">
               <h4 class="text-sm font-extrabold text-white tracking-widest uppercase">STOCK ID TERSEDIA</h4>
-              <span class="text-[10px] font-bold px-3 py-1 rounded-full bg-white/10 border border-white/20">${shopStock.filter(s => s.status === 'open').length} READY</span>
+              <span class="stock-count text-[10px] font-bold px-3 py-1 rounded-full bg-white/10 border border-white/20">${shopStock.filter(s => s.status === 'open').length} READY</span>
           </div>
           ${devPanel}
           <div class="space-y-2">${stockHTML}</div>
@@ -3160,6 +3394,45 @@
         ${items ? `<div class="grid grid-cols-2 gap-2">${items}</div>` : '<p class="text-[11px] text-zinc-400">Link unduhan tidak tersedia.</p>'}</div>`);
     } catch (e) { toolErr('md-result', e.message); }
     finally { toolBtn(sel, false, 'Ambil Media'); }
+  }
+
+  // ── Remove BG v2 (EZRemove, polling) ──
+  async function removeBg2Run() {
+    const f = document.getElementById('rmbg2-file')?.files?.[0];
+    if (!f) return alert('Pilih foto dulu!');
+    if (!/^image\//.test(f.type)) return alert('File harus berupa gambar.');
+    const sel = 'button[onclick="removeBg2Run()"]';
+    toolBtn(sel, true, '⏳ Mengupload...');
+    toolBox('rmbg2-result', skeletonMedia());
+    try {
+      const blob = await rmbgPrepare(f);
+      const cr = await toolApi('/api/removebg2', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob }, 60000);
+      if (!cr.ok) throw new Error(await toolReadError(cr));
+      const cj = await cr.json();
+      if (!cj.status || !cj.job_id) throw new Error(cj.message || 'Gagal membuat job');
+      toolBtn(sel, true, '⏳ Memproses...');
+      let url = null;
+      for (let i = 0; i < 60; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const sr = await toolApi('/api/removebg2?job=' + encodeURIComponent(cj.job_id), {}, 30000);
+        if (!sr.ok) throw new Error(await toolReadError(sr));
+        const sj = await sr.json();
+        if (!sj.status) throw new Error(sj.message || 'Proses gagal');
+        if (sj.state === 'done') { url = sj.url; break; }
+      }
+      if (!url) throw new Error('Proses terlalu lama. Coba lagi.');
+      let shown = url, dl = false;
+      try {
+        const ir = await fetch(url);
+        if (ir.ok) { const ib = await ir.blob(); if (window._rmbg2Url) URL.revokeObjectURL(window._rmbg2Url); shown = window._rmbg2Url = URL.createObjectURL(ib); dl = true; }
+      } catch (e) {}
+      const su = iyEsc(shown), ou = iyEsc(url);
+      toolBox('rmbg2-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center">
+        <div style="background:repeating-conic-gradient(#8886 0% 25%, transparent 0% 50%) 50% / 20px 20px;border-radius:10px;overflow:hidden" class="mb-3"><img src="${su}" referrerpolicy="no-referrer" class="w-full" alt="Hasil"></div>
+        <a href="${su}" ${dl ? 'download="removed-background-v2.png"' : 'target="_blank" rel="noopener noreferrer"'} class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">${dl ? 'Download PNG' : 'Buka Gambar'}</a>
+        ${dl ? `<a href="${ou}" target="_blank" rel="noopener noreferrer" class="inline-block ml-2 bg-white/10 text-white border border-white/20 font-bold rounded-lg px-4 py-2 text-xs">Link Asli</a>` : ''}</div>`);
+    } catch (e) { toolErr('rmbg2-result', e.message); }
+    finally { toolBtn(sel, false, 'Hapus Background'); }
   }
 
   // ── TEXT TO IMAGE (canvas, 100% client-side) ─────────────
