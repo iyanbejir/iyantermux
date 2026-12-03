@@ -2086,6 +2086,43 @@
             </div>
           </div>
         </div>
+        <div id="feat-auralys" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-auralys')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-img"></div>
+              <div><h4 class="font-bold text-base text-white">Auralys Canvas</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Foto + 4 card musik estetik</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="file" id="aur-file" accept="image/png,image/jpeg,image/webp" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-white/10 file:text-white file:text-xs file:font-bold cursor-pointer">
+              <input type="text" id="aur-l1" maxlength="40" placeholder="Lagu 1 (default: December)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <input type="text" id="aur-l2" maxlength="40" placeholder="Lagu 2 (default: just give me a reason)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <input type="text" id="aur-l3" maxlength="40" placeholder="Lagu 3 (default: gunslinger)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <input type="text" id="aur-l4" maxlength="40" placeholder="Lagu 4 (default: payphone)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <p class="text-[10px] text-zinc-400">Upload 1 gambar (karakter). Background mengikuti gambar, card musik di belakang karakter. Kosongkan judul untuk pakai default.</p>
+              <button onclick="auralysRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Buat Auralys</button>
+              <div id="aur-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
+        <div id="feat-mdown" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-mdown')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-tt"></div>
+              <div><h4 class="font-bold text-base text-white">MediaDown</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">TikTok, IG, YouTube, FB, X</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="url" id="md-url" placeholder="Tempel link video / postingan" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <button onclick="mediaDownRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Ambil Media</button>
+              <div id="md-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
       </div>
       <h4 class="text-sm font-bold text-white mb-3 px-1">Layanan Saya</h4>
       <div class="space-y-3 pb-8">
@@ -3152,6 +3189,62 @@
         <p class="text-[10px] text-zinc-400 mt-2">${j.width}x${j.height} · ${j.ms ? (j.ms / 1000).toFixed(1) + ' dtk' : ''}</p></div>`);
     } catch (e) { toolErr('rmbg-result', e.message); }
     finally { toolBtn(sel, false, 'Hapus Background'); }
+  }
+
+
+  // ── Auralys Canvas ──
+  async function auralysRun() {
+    const f = document.getElementById('aur-file')?.files?.[0];
+    if (!f) return alert('Pilih gambar dulu!');
+    if (!/^image\//.test(f.type)) return alert('File harus berupa gambar.');
+    const v = (id, d) => (document.getElementById(id)?.value.trim() || d);
+    const sel = 'button[onclick="auralysRun()"]';
+    toolBtn(sel, true, '⏳ Mengupload gambar...');
+    toolBox('aur-result', skeletonMedia());
+    try {
+      const blob = await rmbgPrepare(f);
+      const up = await toolApi('/api/to-url', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-filename': encodeURIComponent('auralys.jpg'), 'x-mime': 'image/jpeg' }, body: blob }, 90000);
+      if (!up.ok) throw new Error(await toolReadError(up));
+      const uj = await up.json();
+      if (!uj.status || !uj.url) throw new Error(uj.message || 'Upload gambar gagal');
+      toolBtn(sel, true, '⏳ Membuat canvas...');
+      const qs = new URLSearchParams({ image: uj.url, lagu1: v('aur-l1', 'December'), lagu2: v('aur-l2', 'just give me a reason'), lagu3: v('aur-l3', 'gunslinger'), lagu4: v('aur-l4', 'payphone') });
+      const res = await toolApi('/api/auralys?' + qs, {}, 70000);
+      if (!res.ok) throw new Error(await toolReadError(res));
+      const out = await res.blob();
+      if (!/^image\//.test(out.type)) throw new Error('Respons API bukan gambar.');
+      if (window._aurUrl) URL.revokeObjectURL(window._aurUrl);
+      const url = window._aurUrl = URL.createObjectURL(out);
+      toolBox('aur-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center"><img src="${url}" class="w-full rounded-lg mb-3" alt="Auralys Canvas"><a href="${url}" download="auralys.png" class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">Download Gambar</a></div>`);
+    } catch (e) { toolErr('aur-result', e.message); }
+    finally { toolBtn(sel, false, 'Buat Auralys'); }
+  }
+
+  // ── MediaDown ──
+  async function mediaDownRun() {
+    const link = document.getElementById('md-url')?.value.trim();
+    if (!/^https?:\/\//i.test(link || '')) return alert('Masukkan link yang valid (https://...)');
+    const sel = 'button[onclick="mediaDownRun()"]';
+    toolBtn(sel, true, '⏳ Mengambil...');
+    toolBox('md-result', skeletonMedia());
+    try {
+      const res = await toolApi('/api/mediadown?url=' + encodeURIComponent(link), {}, 40000);
+      if (!res.ok) throw new Error(await toolReadError(res));
+      const j = await res.json();
+      if (!j.status || !j.data) throw new Error(j.message || 'Media tidak ditemukan');
+      const d = j.data;
+      const safe = u => /^https?:\/\//i.test(u) ? iyEsc(u) : '';
+      const items = (d.media || []).map((m, i) => {
+        const label = [m.type, m.quality, m.extension].filter(Boolean).map(iyEsc).join(' · ') || ('Media ' + (i + 1));
+        return `<a href="${safe(m.url)}" target="_blank" rel="noopener noreferrer" download class="${i === 0 ? 'bg-white text-black' : 'bg-white/10 text-white border border-white/20'} text-center font-bold rounded-lg py-2 px-2 text-[11px] uppercase">${label}</a>`;
+      }).join('');
+      toolBox('md-result', `<div class="bg-white/5 rounded-xl p-3 border border-white/10">
+        ${d.thumbnail && safe(d.thumbnail) ? `<img src="${safe(d.thumbnail)}" referrerpolicy="no-referrer" class="w-full rounded-lg mb-3" alt="">` : ''}
+        <p class="text-xs font-bold text-white mb-1">${iyEsc(String(d.title || 'Media').slice(0, 120))}</p>
+        <p class="text-[10px] text-zinc-400 mb-3">${d.platform ? '📱 ' + iyEsc(d.platform) : ''}${d.author ? ' · 👤 ' + iyEsc(d.author) : ''}</p>
+        ${items ? `<div class="grid grid-cols-2 gap-2">${items}</div>` : '<p class="text-[11px] text-zinc-400">Link unduhan tidak tersedia.</p>'}</div>`);
+    } catch (e) { toolErr('md-result', e.message); }
+    finally { toolBtn(sel, false, 'Ambil Media'); }
   }
 
   // ── TEXT TO IMAGE (canvas, 100% client-side) ─────────────
