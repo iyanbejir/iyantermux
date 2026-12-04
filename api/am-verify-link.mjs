@@ -1,106 +1,73 @@
 // api/am-verify-link.mjs
-// AM Premium V2 - Got-Scraping Proxy (Bypass Cloudflare 403)
-// Compatible dengan alightmotion5.js
-
-import { gotScraping } from 'got-scraping';
+// AM Premium V2 - Native Fetch (Fix Vercel FUNCTION_INVOCATION_FAILED)
 import crypto from 'node:crypto';
 
 const BASE_URL = 'https://am.noxxyrorr.biz.id';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({
-      ok: false,
-      message: 'Method not allowed'
-    });
+    return res.status(405).json({ ok: false, message: 'Method not allowed' });
   }
 
   try {
     let body = req.body;
-
     if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch {
-        body = {};
-      }
+      try { body = JSON.parse(body); } catch { body = {}; }
     }
 
-    const {
-      email,
-      magicLink,
-      cookie,
-      fp,
-      customOrderId,
-      vipKey = null
-    } = body || {};
+    const { email, magicLink, cookie, fp, customOrderId, vipKey = null } = body || {};
 
     if (!email || !magicLink) {
-      return res.status(400).json({
-        ok: false,
-        message: 'Email & magic link wajib diisi'
-      });
+      return res.status(400).json({ ok: false, message: 'Email & magic link wajib diisi' });
     }
 
     if (!/^https?:\/\//i.test(magicLink)) {
-      return res.status(400).json({
-        ok: false,
-        message: 'Magic link tidak valid'
-      });
+      return res.status(400).json({ ok: false, message: 'Magic link tidak valid' });
     }
 
     if (typeof cookie !== 'string' || !cookie) {
-      return res.status(400).json({
-        ok: false,
-        message: 'Cookie sesi tidak ditemukan. Kirim ulang magic link.'
-      });
+      return res.status(400).json({ ok: false, message: 'Cookie sesi tidak ditemukan. Kirim ulang magic link.' });
     }
 
     const deviceFP = fp || crypto.randomBytes(16).toString('hex');
 
-    // Menggunakan got-scraping untuk menembus 403 Cloudflare
-    const response = await gotScraping({
-      url: `${BASE_URL}/api/verify-link`,
+    const headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json, text/plain, */*',
+      'Origin': BASE_URL,
+      'Referer': `${BASE_URL}/`,
+      'X-Device-FP': deviceFP,
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    };
+    if (vipKey) headers['X-VIP-Key'] = vipKey;
+
+    const response = await fetch(`${BASE_URL}/api/verify-link`, {
       method: 'POST',
-      json: {
+      headers: headers,
+      body: JSON.stringify({
         email,
         magicLink,
         cookie,
         ...(vipKey ? { vipKey } : {})
-      },
-      headers: {
-        'X-Device-FP': deviceFP,
-        ...(vipKey ? { 'X-VIP-Key': vipKey } : {})
-      },
-      timeout: { request: 30000 },
-      throwHttpErrors: false
+      })
     });
 
+    const textData = await response.text();
     let data;
     try {
-      data = JSON.parse(response.body);
+      data = JSON.parse(textData);
     } catch {
-      data = { ok: false, message: 'Invalid JSON response from upstream' };
+      data = { ok: false, message: `Upstream Error: ${textData.substring(0, 100)}` };
     }
 
-    if (
-      response.statusCode < 200 ||
-      response.statusCode >= 300 ||
-      !data?.ok
-    ) {
+    if (!response.ok || !data?.ok) {
       return res.status(502).json({
         ok: false,
-        message: data?.message || `Upstream HTTP ${response.statusCode}`,
-        debug: {
-          stage: 'verify-link',
-          status: response.statusCode,
-          upstreamMessage: data?.message || null
-        }
+        message: data?.message || `Upstream HTTP ${response.status}`,
+        debug: { stage: 'verify-link', status: response.status, upstreamMessage: data?.message || null }
       });
     }
 
-    // Hanya mengatur ID yang ditampilkan setelah
-    // upstream mengonfirmasi verifikasi berhasil.
     if (customOrderId && data.userData) {
       data.userData.orderId = customOrderId;
     }
@@ -109,15 +76,10 @@ export default async function handler(req, res) {
 
   } catch (error) {
     console.error('[AM V2 VERIFY ERROR]', error);
-
     return res.status(502).json({
       ok: false,
       message: error.message || 'Gagal memproses verifikasi',
-      debug: {
-        stage: 'verify-link-request',
-        status: error.response?.statusCode || null,
-        error: error.code || error.message
-      }
+      debug: { stage: 'verify-link-request', error: error.code || error.message }
     });
   }
 }
