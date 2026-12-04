@@ -1,8 +1,29 @@
 // api/am-send-link.mjs
-// AM Premium V2 - Native Fetch (Fix Vercel FUNCTION_INVOCATION_FAILED)
+// AM Premium V2 — pakai axios, meniru persis implementasi resmi dari author plugin
+// (Plugins/developer/alightmotion5.js), bukan fetch/undici, karena fingerprint klien
+// undici lebih sering kena bot-challenge Cloudflare dibanding axios (http/https Node biasa).
+import axios from 'axios';
 import crypto from 'node:crypto';
 
 const BASE_URL = 'https://am.noxxyrorr.biz.id';
+
+function client(deviceFP, vipKey = null) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json, text/plain, */*',
+    'Origin': BASE_URL,
+    'Referer': `${BASE_URL}/`,
+    'X-Device-FP': deviceFP
+  };
+  if (vipKey) headers['X-VIP-Key'] = vipKey;
+
+  return axios.create({
+    baseURL: BASE_URL,
+    timeout: 25000,
+    headers,
+    validateStatus: () => true
+  });
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -23,42 +44,22 @@ export default async function handler(req, res) {
 
     const deviceFP = crypto.randomBytes(16).toString('hex');
 
-    const headers = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json, text/plain, */*',
-      'Origin': BASE_URL,
-      'Referer': `${BASE_URL}/`,
-      'X-Device-FP': deviceFP,
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-    };
-    if (vipKey) headers['X-VIP-Key'] = vipKey;
-
-    const response = await fetch(`${BASE_URL}/api/send-link`, {
-      method: 'POST',
-      headers: headers,
-      signal: AbortSignal.timeout(25000),
-      body: JSON.stringify({
-        email,
-        ...(vipKey ? { vipKey } : {})
-      })
+    const response = await client(deviceFP, vipKey).post('/api/send-link', {
+      email,
+      ...(vipKey && { vipKey })
     });
 
-    const textData = await response.text();
-    let data;
-    try {
-      data = JSON.parse(textData);
-    } catch {
-      const snippet = textData.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 100);
-      data = { ok: false, message: snippet
-        ? `Upstream HTTP ${response.status}: ${snippet}`
-        : `Upstream HTTP ${response.status}: respon kosong dari server AM (kemungkinan down / memblokir IP Vercel)` };
-    }
+    const data = response.data;
+    const isJson = data && typeof data === 'object';
 
-    if (!response.ok || !data?.ok) {
+    if (!isJson || !data.ok) {
+      const snippet = (isJson ? JSON.stringify(data) : String(data || ''))
+        .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 150);
       return res.status(502).json({
         ok: false,
-        message: data?.message || `Upstream HTTP ${response.status}`,
-        debug: { stage: 'send-link', status: response.status, upstreamMessage: data?.message || null }
+        message: (isJson && data.message) || (snippet
+          ? `Upstream HTTP ${response.status}: ${snippet}`
+          : `Upstream HTTP ${response.status}: respon kosong dari server AM (kemungkinan down / memblokir IP Vercel)`)
       });
     }
 

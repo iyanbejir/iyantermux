@@ -1,8 +1,27 @@
 // api/am-verify-link.mjs
-// AM Premium V2 - Native Fetch (Fix Vercel FUNCTION_INVOCATION_FAILED)
+// AM Premium V2 — pakai axios, meniru persis implementasi resmi dari author plugin.
+import axios from 'axios';
 import crypto from 'node:crypto';
 
 const BASE_URL = 'https://am.noxxyrorr.biz.id';
+
+function client(deviceFP, vipKey = null) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json, text/plain, */*',
+    'Origin': BASE_URL,
+    'Referer': `${BASE_URL}/`,
+    'X-Device-FP': deviceFP
+  };
+  if (vipKey) headers['X-VIP-Key'] = vipKey;
+
+  return axios.create({
+    baseURL: BASE_URL,
+    timeout: 25000,
+    headers,
+    validateStatus: () => true
+  });
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -20,55 +39,32 @@ export default async function handler(req, res) {
     if (!email || !magicLink) {
       return res.status(400).json({ ok: false, message: 'Email & magic link wajib diisi' });
     }
-
     if (!/^https?:\/\//i.test(magicLink)) {
       return res.status(400).json({ ok: false, message: 'Magic link tidak valid' });
     }
-
     if (typeof cookie !== 'string' || !cookie) {
       return res.status(400).json({ ok: false, message: 'Cookie sesi tidak ditemukan. Kirim ulang magic link.' });
     }
 
     const deviceFP = fp || crypto.randomBytes(16).toString('hex');
 
-    const headers = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json, text/plain, */*',
-      'Origin': BASE_URL,
-      'Referer': `${BASE_URL}/`,
-      'X-Device-FP': deviceFP,
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-    };
-    if (vipKey) headers['X-VIP-Key'] = vipKey;
+    const payload = { email, magicLink, cookie };
+    if (customOrderId) payload.customOrderId = customOrderId;
+    if (vipKey) payload.vipKey = vipKey;
 
-    const response = await fetch(`${BASE_URL}/api/verify-link`, {
-      method: 'POST',
-      headers: headers,
-      signal: AbortSignal.timeout(25000),
-      body: JSON.stringify({
-        email,
-        magicLink,
-        cookie,
-        ...(vipKey ? { vipKey } : {})
-      })
-    });
+    const response = await client(deviceFP, vipKey).post('/api/verify-link', payload);
 
-    const textData = await response.text();
-    let data;
-    try {
-      data = JSON.parse(textData);
-    } catch {
-      const snippet = textData.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 100);
-      data = { ok: false, message: snippet
-        ? `Upstream HTTP ${response.status}: ${snippet}`
-        : `Upstream HTTP ${response.status}: respon kosong dari server AM (kemungkinan down / memblokir IP Vercel)` };
-    }
+    const data = response.data;
+    const isJson = data && typeof data === 'object';
 
-    if (!response.ok || !data?.ok) {
+    if (!isJson || !data.ok) {
+      const snippet = (isJson ? JSON.stringify(data) : String(data || ''))
+        .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 150);
       return res.status(502).json({
         ok: false,
-        message: data?.message || `Upstream HTTP ${response.status}`,
-        debug: { stage: 'verify-link', status: response.status, upstreamMessage: data?.message || null }
+        message: (isJson && data.message) || (snippet
+          ? `Upstream HTTP ${response.status}: ${snippet}`
+          : `Upstream HTTP ${response.status}: respon kosong dari server AM (kemungkinan down / memblokir IP Vercel)`)
       });
     }
 
