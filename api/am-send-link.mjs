@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     const response = await fetch(`${BASE_URL}/api/send-link`, {
       method: 'POST',
       headers: headers,
+      signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
         email,
         ...(vipKey ? { vipKey } : {})
@@ -47,7 +48,10 @@ export default async function handler(req, res) {
     try {
       data = JSON.parse(textData);
     } catch {
-      data = { ok: false, message: `Upstream Error: ${textData.substring(0, 100)}` };
+      const snippet = textData.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 100);
+      data = { ok: false, message: snippet
+        ? `Upstream HTTP ${response.status}: ${snippet}`
+        : `Upstream HTTP ${response.status}: respon kosong dari server AM (kemungkinan down / memblokir IP Vercel)` };
     }
 
     if (!response.ok || !data?.ok) {
