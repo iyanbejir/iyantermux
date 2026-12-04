@@ -3410,11 +3410,20 @@
     toolBtn(sel, true, '⏳ Mengambil...');
     toolBox('igdl-result', skeletonMedia());
     try {
-      const res = await toolApi('/api/igdl?url=' + encodeURIComponent(link), {}, 40000);
-      if (!res.ok) throw new Error(await toolReadError(res));
-      const j = await res.json();
-      if (!j.status || !j.data) throw new Error(j.message || 'Media tidak ditemukan');
-      const d = j.data;
+      let d = null;
+      try {
+        const res = await toolApi('/api/igdl?url=' + encodeURIComponent(link), {}, 40000);
+        if (res.ok) { const j = await res.json(); if (j.status && j.data && (j.data.media || []).length) d = j.data; }
+      } catch (e) {}
+      if (!d) {
+        // Fallback: Instagram sering memblokir IP server -> pakai MediaDown yang sudah ada
+        const res2 = await toolApi('/api/mediadown?url=' + encodeURIComponent(link), {}, 40000);
+        if (!res2.ok) throw new Error(await toolReadError(res2));
+        const j2 = await res2.json();
+        if (!j2.status || !j2.data || !(j2.data.media || []).length) throw new Error(j2.message || 'Media tidak ditemukan');
+        d = { title: j2.data.title, creator: j2.data.author, thumbnail: j2.data.thumbnail,
+          media: j2.data.media.map(m => ({ url: m.url, type: (/video|mp4/i.test((m.type || '') + (m.extension || ''))) ? 'video' : 'image' })) };
+      }
       const safe = u => /^https?:\/\//i.test(u) ? iyEsc(u) : '';
       const media = d.media || [];
       const items = media.map((m, i) => {
