@@ -2372,6 +2372,56 @@
             </div>
           </div>
         </div>
+        <div id="feat-qanime" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-qanime')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-anime"></div>
+              <div><h4 class="font-bold text-base text-white">Quotes Anime</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Buat gambar quote bergaya anime</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <textarea id="qanime-text" rows="3" maxlength="300" placeholder="Tulis quote... (cth: debu di dalam belenggu, senja di tutupi kelabu)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white resize-none"></textarea>
+              <input type="text" id="qanime-user" maxlength="40" placeholder="Nama (opsional)" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <button onclick="generateQuotesAnime()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Buat Quote</button>
+              <div id="qanime-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
+        <div id="feat-bypass" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-bypass')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-clock"></div>
+              <div><h4 class="font-bold text-base text-white">Bypass Link</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Skip shortlink / safelink (Linkvertise, Ouo, dll)</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="url" id="bp-url" placeholder="https://linkvertise.com/xxxxx" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <button onclick="bypassLinkRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Bypass Link</button>
+              <div id="bp-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
+        <div id="feat-tstk" class="wanz-card overflow-hidden feature-item">
+          <button onclick="toggleFeature('feat-tstk')" class="w-full flex items-center justify-between p-5 text-left">
+            <div class="flex items-center gap-4">
+              <div class="wanz-icon-box ti ti-tt"></div>
+              <div><h4 class="font-bold text-base text-white">TikTok Stiker</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Ambil stiker dari komentar video TikTok</p></div>
+            </div>
+            <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="feature-content">
+            <div class="space-y-3 border-t border-white/10 pt-5">
+              <input type="url" id="tstk-url" placeholder="https://vt.tiktok.com/xxxxx" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
+              <label class="flex items-center gap-2 text-[11px] text-zinc-400"><input type="checkbox" id="tstk-replies"> Pindai balasan komentar juga (lebih lama)</label>
+              <button onclick="tiktokStickerRun()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Ambil Stiker</button>
+              <div id="tstk-result" class="hidden mt-3"></div>
+            </div>
+          </div>
+        </div>
       </div>
       <h4 class="text-sm font-bold text-white mb-3 px-1">Layanan Saya</h4>
       <div class="space-y-3 pb-8">
@@ -3627,6 +3677,93 @@
     } catch (e) {
       result.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="font-semibold text-sm status-error">❌ Gagal membuat gambar: ${e.message}</p></div>`;
     }
+  }
+
+
+  // ── Quotes Anime (API xrina: /canvas/qoutes-anime) ──
+  async function generateQuotesAnime() {
+    const text = document.getElementById('qanime-text')?.value.trim();
+    const username = document.getElementById('qanime-user')?.value.trim() || 'PutraTzyy - Sang';
+    if (!text) return alert('Masukkan teks quote dulu!');
+    const sel = 'button[onclick="generateQuotesAnime()"]';
+    toolBtn(sel, true, '⏳ Membuat...');
+    toolBox('qanime-result', skeletonMedia());
+    const api = 'https://apiii-xrina.my.id/canvas/qoutes-anime?' + new URLSearchParams({ text, username, background: 'elina' }).toString();
+    const show = (src, canDownload) => toolBox('qanime-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10 text-center"><img src="${src}" class="w-full rounded-lg mb-3" alt="Quotes Anime"><a href="${src}" ${canDownload ? 'download="quotes-anime.png"' : 'target="_blank" rel="noopener"'} class="inline-block bg-white text-black font-bold rounded-lg px-6 py-2 text-xs">${canDownload ? 'Download Gambar' : 'Buka Gambar'}</a></div>`);
+    try {
+      let blobUrl = null;
+      try {
+        const res = await toolApi(api, {}, 45000);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.startsWith('image/')) throw new Error('API tidak mengembalikan gambar.');
+        const blob = await res.blob();
+        if (!blob.size) throw new Error('Gambar dari API kosong.');
+        if (window._qanimeUrl) URL.revokeObjectURL(window._qanimeUrl);
+        blobUrl = window._qanimeUrl = URL.createObjectURL(blob);
+      } catch (e) {
+        // fallback: kalau diblokir CORS, muat langsung lewat <img>
+        await new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = () => no(new Error('Gagal membuat quote anime. Coba lagi nanti.')); im.src = api; });
+      }
+      if (blobUrl) show(blobUrl, true); else show(iyEsc(api), false);
+    } catch (e) { toolErr('qanime-result', e.message); }
+    finally { toolBtn(sel, false, 'Buat Quote'); }
+  }
+
+
+  // ── Bypass Link (/api/skiplink) ──
+  async function bypassLinkRun() {
+    const url = document.getElementById('bp-url')?.value.trim();
+    if (!url) return alert('Tempel link dulu!');
+    const sel = 'button[onclick="bypassLinkRun()"]';
+    toolBtn(sel, true, '⏳ Memproses...');
+    toolBox('bp-result', skeletonCard(3));
+    try {
+      const res = await toolApi('/api/skiplink', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }, 60000);
+      if (!res.ok) throw new Error(await toolReadError(res));
+      const j = await res.json();
+      if (!j.status || !j.url) throw new Error(j.message || 'Link tujuan tidak ditemukan');
+      const u = iyEsc(j.url);
+      toolBox('bp-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10">
+        <p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p>
+        <p class="font-semibold text-sm status-success">✓ Bypass berhasil</p>
+        <p class="font-mono text-xs break-all select-all mt-3 text-white">${u}</p>
+        ${j.message ? `<p class="text-[10px] text-zinc-400 mt-1">${iyEsc(j.message)}</p>` : ''}
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button onclick="copyToClipboard('${u}', this)" class="bg-white text-black font-bold rounded-lg py-2 text-[11px]">Copy Link</button>
+          <a href="${u}" target="_blank" rel="noopener noreferrer" class="bg-white/10 text-white text-center font-bold rounded-lg py-2 text-[11px] border border-white/20">Buka</a>
+        </div></div>`);
+    } catch (e) { toolErr('bp-result', e.message); }
+    finally { toolBtn(sel, false, 'Bypass Link'); }
+  }
+
+  // ── TikTok Stiker (/api/tiktok-sticker) ──
+  async function tiktokStickerRun() {
+    const url = document.getElementById('tstk-url')?.value.trim();
+    if (!url) return alert('Tempel link video TikTok dulu!');
+    const replies = document.getElementById('tstk-replies')?.checked ? '1' : '0';
+    const sel = 'button[onclick="tiktokStickerRun()"]';
+    toolBtn(sel, true, '⏳ Memindai komentar...');
+    toolBox('tstk-result', skeletonMedia());
+    try {
+      const res = await toolApi('/api/tiktok-sticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, replies, limit: 30 }) }, 60000);
+      if (!res.ok) throw new Error(await toolReadError(res));
+      const j = await res.json();
+      if (!j.status) throw new Error(j.message || 'Gagal mengambil stiker');
+      if (!j.stickers || !j.stickers.length) return toolBox('tstk-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-sm text-zinc-300">Tidak ada stiker ditemukan di ${j.scanned || 0} komentar yang dipindai.</p></div>`);
+      const items = j.stickers.map(s => {
+        const u = iyEsc(s.url);
+        return `<div class="bg-black/30 rounded-lg p-2 text-center border border-white/10">
+          <img src="${u}" referrerpolicy="no-referrer" loading="lazy" class="w-full aspect-square object-contain rounded-md mb-2" alt="Stiker">
+          <p class="text-[10px] text-zinc-400 truncate mb-1">${s.user ? '@' + iyEsc(s.user) : ''}${s.animated ? ' · GIF' : ''}</p>
+          <a href="/api/tiktok-sticker?dl=${encodeURIComponent(s.url)}" class="block bg-white text-black font-bold rounded-md py-1.5 text-[10px]">Download</a></div>`;
+      }).join('');
+      toolBox('tstk-result', `<div class="bg-white/5 rounded-xl p-4 border border-white/10">
+        <p class="font-semibold text-sm status-success mb-1">✓ ${j.count} stiker ditemukan</p>
+        <p class="text-[10px] text-zinc-400 mb-3">${j.scanned} komentar dipindai${j.video && j.video.author ? ' · @' + iyEsc(j.video.author) : ''}</p>
+        <div class="grid grid-cols-2 gap-2">${items}</div></div>`);
+    } catch (e) { toolErr('tstk-result', e.message); }
+    finally { toolBtn(sel, false, 'Ambil Stiker'); }
   }
 
   // ═══════════════════════════════════════════════════════════
