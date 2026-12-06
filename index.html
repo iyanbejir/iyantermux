@@ -3453,16 +3453,28 @@
   // ── Remove BG ──
   async function rmbgPrepare(file) {
     const MAX = 1280;
-    let src, w, h, revoke = null;
-    try { src = await createImageBitmap(file); w = src.width; h = src.height; }
+    let bytes;
+    try { bytes = await file.arrayBuffer(); }
+    catch (e) { throw new Error('File tidak bisa dibaca. Pilih ulang fotonya lalu coba lagi.'); }
+    if (!bytes.byteLength) throw new Error('File kosong. Pilih ulang fotonya.');
+    const fresh = new Blob([bytes], { type: file.type || 'image/jpeg' });
+    let src = null, w, h, revoke = null;
+    try { src = await createImageBitmap(fresh); w = src.width; h = src.height; }
     catch (e) {
-      src = await new Promise((ok, no) => {
-        const u = URL.createObjectURL(file); const im = new Image();
-        im.onload = () => { revoke = u; ok(im); };
-        im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Format gambar tidak didukung browser ini (pakai JPG/PNG/WebP).')); };
-        im.src = u;
-      });
-      w = src.naturalWidth; h = src.naturalHeight;
+      try {
+        src = await new Promise((ok, no) => {
+          const u = URL.createObjectURL(fresh); const im = new Image();
+          im.onload = () => { revoke = u; ok(im); };
+          im.onerror = () => { URL.revokeObjectURL(u); no(new Error('decode')); };
+          im.src = u;
+        });
+        w = src.naturalWidth; h = src.naturalHeight;
+      } catch (e2) { src = null; }
+    }
+    // Browser gagal decode: kirim file asli apa adanya, biar server yang mencoba.
+    if (!src) {
+      if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('Format gambar tidak didukung browser ini dan file lebih dari 4 MB.');
+      return fresh;
     }
     const k = Math.min(1, MAX / Math.max(w, h));
     const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
