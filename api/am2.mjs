@@ -1,6 +1,6 @@
 // AM Premium v2 — send-link + verify-link dalam SATU file (hemat slot Serverless Function).
 // Panggil: POST /api/am2  { action: "send", email }
-//          POST /api/am2  { action: "verify", email, magicLink, cookie, fp, customOrderId }
+//          POST /api/am2  { action: "verify", email, magicLink, cookie, fp }
 import crypto from 'node:crypto';
 
 const BASE = 'https://am.noxxyrorr.biz.id';
@@ -51,7 +51,6 @@ export default async function handler(req, res) {
       const fp = String(b.fp || '').trim();
       if (!fp) return fail(400, 'Sesi tidak ditemukan. Kirim magic link dulu.');
       const body = { email, magicLink, cookie: b.cookie || null };
-      if (b.customOrderId) body.customOrderId = String(b.customOrderId);
       out = await call('/api/verify-link', fp, body);
       if (!out.data) return fail(502, out.status === 403 ? 'Server AM menolak (bot-challenge Cloudflare, HTTP 403).' : 'Respons AM bukan JSON (HTTP ' + out.status + ').');
       if (!out.data.ok) return fail(out.status >= 400 ? out.status : 400, out.data.message || 'Verifikasi gagal.');
