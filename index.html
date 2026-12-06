@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Iyan Console</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" as="image" href="https://cdn.phototourl.com/anon/2026-11-25-23f9a6ca-f98c-4a01-a6c1-468c0dfc9930.jpg">
+<link rel="preload" as="image" href="https://cdn.phototourl.com/anon/2026-12-06-f9208a2a-2b90-40da-b42b-fb16b7cb92a8.jpg">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
@@ -50,7 +50,7 @@
     content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background:
       linear-gradient(to bottom, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.55)),
-      url('https://cdn.phototourl.com/anon/2026-11-25-23f9a6ca-f98c-4a01-a6c1-468c0dfc9930.jpg') center/cover no-repeat;
+      url('https://cdn.phototourl.com/anon/2026-12-06-f9208a2a-2b90-40da-b42b-fb16b7cb92a8.jpg') center/cover no-repeat;
   }
   body.light-mode::before { display: none; }
   body.light-mode {
@@ -85,6 +85,19 @@
   button:active, .premium-product-card:active, .panel-box-item:active, .wanz-link-item:active, .account-chip:active {
     transform: scale(0.96);
   }
+  /* LIQUID GLASS — sangat transparan, blur tipis supaya gambar latar tetap terlihat */
+  .liquid-glass { background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.01)); border: 1px solid rgba(255,255,255,.2); border-radius: 1.75rem;
+    -webkit-backdrop-filter: blur(5px) saturate(140%); backdrop-filter: blur(5px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.18); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .glass-box { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.16); border-radius: 1rem;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+  .liquid-glass-btn { background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.26); color: var(--text-color);
+    -webkit-backdrop-filter: blur(5px) saturate(140%); backdrop-filter: blur(5px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 22px rgba(0,0,0,.2); text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+  .liquid-glass-btn:hover { background: linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.05)); }
+  body.light-mode .liquid-glass { background: linear-gradient(135deg, rgba(255,255,255,.45), rgba(255,255,255,.15)); border-color: rgba(0,0,0,.1); text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px rgba(0,0,0,.1); }
+  body.light-mode .glass-box { background: rgba(255,255,255,.4); border-color: rgba(0,0,0,.1); }
+  body.light-mode .liquid-glass-btn { background: linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.3)); border-color: rgba(0,0,0,.12); text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 22px rgba(0,0,0,.1); }
   .btn-primary {
     background-color: var(--btn-bg);
     color: var(--btn-text);
@@ -561,16 +574,16 @@
   </div>
 
   <!-- ═══════════ WELCOME 1 ═══════════ -->
-  <div id="welcome-screen-1" class="fixed inset-0 z-[400] w-[100vw] h-[100dvh] relative overflow-hidden flex flex-col justify-center p-8 bg-black/80">
+  <div id="welcome-screen-1" class="fixed inset-0 z-[400] w-[100vw] h-[100dvh] relative overflow-hidden flex flex-col justify-center p-8 bg-black/10">
     <div class="relative z-20 w-full max-w-md mx-auto mb-20">
-      <h1 class="text-2xl font-bold mb-2 animate-welcome-text text-zinc-200 tracking-wide drop-shadow">WELCOME IN</h1>
+      <h1 class="text-2xl font-bold mb-2 animate-welcome-text text-zinc-200 tracking-wide drop-shadow">SELAMAT DATANG</h1>
       <h1 class="text-4xl font-extrabold tracking-tight animate-welcome-text-delay leading-tight text-white drop-shadow-lg">
-        WEBSITE PUBLIK<br><span class="text-zinc-400">GW :v.</span>
+        DI WEBSITE<br><span class="text-zinc-400">GW</span>
       </h1>
-      <p class="mt-4 text-zinc-300 text-sm animate-welcome-text-delay opacity-0 drop-shadow" style="animation-delay: 0.5s; animation-fill-mode: forwards;">Tempatnya Id cantik & Harga Murah.</p>
+      <p class="mt-4 text-zinc-300 text-sm animate-welcome-text-delay opacity-0 drop-shadow" style="animation-delay: 0.5s; animation-fill-mode: forwards;">Tempat Id cantik & Am prem, dan tools lainnya.</p>
     </div>
     <div class="absolute bottom-8 right-8 animate-btn-slide z-20">
-      <button onclick="showWelcome2()" class="flex items-center gap-2 bg-white text-black font-bold px-8 py-3.5 rounded-full text-sm shadow-xl btn-primary">
+      <button onclick="showWelcome2()" class="flex items-center gap-2 liquid-glass-btn font-bold px-8 py-3.5 rounded-full text-sm">
         Melanjutkan
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
       </button>
@@ -578,13 +591,11 @@
   </div>
 
   <!-- ═══════════ WELCOME 2 ═══════════ -->
-  <div id="welcome-screen-2" class="hidden fixed inset-0 z-[400] w-[100vw] h-[100dvh] relative overflow-hidden flex flex-col justify-center p-8 bg-black/80">
-    <div class="relative z-10 w-full max-w-md mx-auto mb-20">
-      <h1 class="text-2xl font-bold mb-2 animate-welcome-text text-zinc-200 drop-shadow">Sedikit informasi</h1>
-      <h1 class="text-3xl font-extrabold tracking-tight animate-welcome-text-delay leading-tight drop-shadow-lg text-white">Fitur masih dalam <br><span class="text-zinc-400">pengembangan.</span></h1>
-    </div>
-    <div class="absolute bottom-8 right-8 animate-btn-slide">
-      <button onclick="proceedToDashboard()" class="flex items-center gap-2 btn-primary px-6 py-3 rounded-full text-sm font-bold shadow-xl">Mulai
+  <div id="welcome-screen-2" class="hidden fixed inset-0 z-[400] w-[100vw] h-[100dvh] relative overflow-hidden flex flex-col justify-center p-8 bg-black/10">
+    <div id="w2-body" class="relative z-10 w-full max-w-md mx-auto mb-24 liquid-glass p-6"></div>
+    <div class="absolute bottom-8 left-8 right-8 flex items-center justify-between animate-btn-slide">
+      <div id="w2-dots" class="flex items-center gap-2"></div>
+      <button id="w2-next" onclick="welcome2Next()" class="flex items-center gap-2 liquid-glass-btn px-6 py-3 rounded-full text-sm font-bold"><span id="w2-next-label">Lanjut</span>
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
       </button>
     </div>
@@ -1922,7 +1933,37 @@
     closeLogin(); showDashboard(); autoPlayMusic(true);
   }
 
-  function showWelcome2() { document.getElementById('welcome-screen-1').classList.add('hidden'); document.getElementById('welcome-screen-2').classList.remove('hidden'); }
+  // ── Intro / pengenalan website (4 catatan) ──
+  const W2_SLIDES = [
+    { tag: 'Catatan 1 · Tentang website', small: 'Website ini masih', big: 'tahap <span class="text-zinc-400">pengembangan.</span>', text: 'Sekilas tentang fitur dan tools yang tersedia akan dijelaskan di sini.' },
+    { tag: 'Catatan 2 · Tools', small: 'Ada beberapa tools', big: 'yang bisa <span class="text-zinc-400">kamu pakai.</span>', text: 'Semua yang ada di bagian Tools adalah fitur gratis yang sudah disiapkan.' },
+    { tag: 'Catatan 3 · Login & profil', small: 'Login untuk', big: 'edit <span class="text-zinc-400">profil kamu.</span>', text: 'Setelah login, kalian bisa menambahkan foto, banner, dan pengaturan profil lainnya.' },
+    { tag: 'Catatan 4 · Shop & Deploy', small: 'Sebelum mulai,', big: 'baca ini <span class="text-zinc-400">dulu ya.</span>', cards: [
+      { t: 'Shop', d: 'Berisi produk ID game Free Fire, jadi jangan salah paham dulu.' },
+      { t: 'Deploy (Vercel)', d: 'Mungkin belum bisa diakses untuk sekarang, masih tahap penyesuaian.' }
+    ] },
+    { tag: 'Catatan 5 · Versi aplikasi', small: 'Website ini juga', big: 'ada versi <span class="text-zinc-400">aplikasinya.</span>',
+      text: 'Sebagian dari kalian yang membuka lewat browser TikTok mungkin tidak melihat pop up download aplikasi. Jadi bisa cek lewat Chrome dengan mengetik alamat ini:',
+      domain: 'xyzyanxxc.my.id',
+      link: { href: 'https://www.mediafire.com/file/kvyi05afvtb0d18/iyan-project-v1.0.0-4.apk/file', label: 'Atau langsung download aplikasi (APK)' } }
+  ];
+  let _w2Step = 0;
+  function renderWelcome2() {
+    const sl = W2_SLIDES[_w2Step], body = document.getElementById('w2-body'); if (!body) return;
+    const extra = sl.cards
+      ? `<div class="mt-6 space-y-3">${sl.cards.map(c => `<div class="glass-box px-4 py-3"><p class="text-xs font-bold text-white mb-0.5">${c.t}</p><p class="text-xs text-zinc-300 leading-relaxed">${c.d}</p></div>`).join('')}</div>`
+      : `<div class="mt-5 glass-box px-4 py-3 animate-welcome-text-delay" style="animation-delay:.5s"><p class="text-zinc-100 text-sm leading-relaxed">${sl.text}</p></div>`
+        + (sl.domain ? `<p class="mt-3 inline-block glass-box px-4 py-2 font-mono text-sm font-bold text-white select-all">${sl.domain}</p>` : '')
+        + (sl.link ? `<a href="${sl.link.href}" target="_blank" rel="noopener noreferrer" class="mt-4 flex items-center justify-center gap-2 glass-box px-4 py-3 text-xs font-bold text-white">${sl.link.label}<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg></a>` : '');
+    body.innerHTML = `<p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-3 animate-welcome-text">${sl.tag}</p>
+      <h1 class="text-2xl font-bold mb-2 animate-welcome-text text-zinc-200 drop-shadow">${sl.small}</h1>
+      <h1 class="text-3xl font-extrabold tracking-tight animate-welcome-text-delay leading-tight drop-shadow-lg text-white">${sl.big}</h1>${extra}`;
+    document.getElementById('w2-dots').innerHTML = W2_SLIDES.map((_, k) => `<button type="button" onclick="welcome2Go(${k})" aria-label="Catatan ${k + 1}" class="h-2 rounded-full transition-all ${k === _w2Step ? 'w-6 bg-white' : 'w-2 bg-white/30'}"></button>`).join('');
+    document.getElementById('w2-next-label').textContent = _w2Step === W2_SLIDES.length - 1 ? 'Mulai' : 'Lanjut';
+  }
+  function welcome2Go(k) { _w2Step = Math.max(0, Math.min(W2_SLIDES.length - 1, k)); renderWelcome2(); }
+  function welcome2Next() { if (_w2Step >= W2_SLIDES.length - 1) return proceedToDashboard(); welcome2Go(_w2Step + 1); }
+  function showWelcome2() { document.getElementById('welcome-screen-1').classList.add('hidden'); document.getElementById('welcome-screen-2').classList.remove('hidden'); _w2Step = 0; renderWelcome2(); }
   async function proceedToDashboard() {
     // Tunggu pemulihan sesi (biasanya sudah selesai selama intro), maksimal 2.5 dtk
     await Promise.race([authReady, new Promise(r => setTimeout(r, 2500))]);
@@ -2115,7 +2156,7 @@
       <div class="grid grid-cols-2 gap-3 mb-6">
         <button onclick="switchTab('info'); setTimeout(() => openFeature('feat-am'), 200)" class="wanz-card p-5 text-left flex flex-col justify-between min-h-[120px]">
           <div class="wanz-icon-box mb-3 ti ti-am"></div>
-          <div><div class="font-bold text-sm text-white mb-0.5">AM Premium</div><div class="text-[10px] text-zinc-400">Custom Order ID</div></div>
+          <div><div class="font-bold text-sm text-white mb-0.5">AM Premium</div><div class="text-[10px] text-zinc-400">Am V1 Exp 3 Juli 2027</div></div>
         </button>
         <button onclick="switchTab('info'); setTimeout(() => openFeature('feat-amv2'), 200)" class="wanz-card p-5 text-left flex flex-col justify-between min-h-[120px]">
           <div class="wanz-icon-box mb-3 ti ti-am"></div>
@@ -2180,7 +2221,7 @@
           <button onclick="toggleFeature('feat-am')" class="w-full flex items-center justify-between p-5 text-left">
             <div class="flex items-center gap-4">
               <div class="wanz-icon-box ti ti-am"></div>
-              <div><h4 class="font-bold text-base text-white">AM Premium</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Custom Order ID</p></div>
+              <div><h4 class="font-bold text-base text-white">AM Premium</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Am V1 Exp 3 Juli 2027</p></div>
             </div>
             <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -2201,7 +2242,7 @@
           <button onclick="toggleFeature('feat-amv2')" class="w-full flex items-center justify-between p-5 text-left">
             <div class="flex items-center gap-4">
               <div class="wanz-icon-box ti ti-am"></div>
-              <div><h4 class="font-bold text-base text-white">AM Premium v2</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Magic link &gt; verifikasi (tanpa VIP key)</p></div>
+              <div><h4 class="font-bold text-base text-white">AM Premium v2</h4><p class="text-[11px] text-zinc-400 font-semibold mt-0.5">Am V2 Exp 1 Sept 2027</p></div>
             </div>
             <svg class="feature-chevron text-zinc-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -3260,7 +3301,7 @@
   function skeletonCard(lines = 3) { let linesHtml = ''; for (let i = 0; i < lines; i++) { const w = i === 0 ? 'w-50' : (i === lines - 1 ? 'w-70' : 'w-100'); linesHtml += `<div class="skeleton skeleton-line ${w}"></div>`; } return `<div class="skeleton-card">${linesHtml}</div>`; }
   function skeletonMedia() { return `<div class="skeleton-card"><div class="skeleton skeleton-img mb-3"></div><div class="skeleton skeleton-line w-70"></div><div class="skeleton skeleton-line w-100"></div><div class="skeleton skeleton-line w-50"></div></div>`; }
   let amPremiumState = { email: null, idToken: null };
-  async function sendAMLink() { const email = document.getElementById('am-email')?.value.trim(); if (!email) return alert('Masukkan email target!'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return alert('Format email tidak valid!'); const btn = document.querySelector('button[onclick="sendAMLink()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Mengirim...'; btn.disabled = true; } const r = document.getElementById('am-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { try { await fetch(`${AM_CFG.IDT_BASE}/createAuthUri?key=${AM_CFG.FIREBASE_KEY}`, { method: 'POST', headers: _amHeaders(), body: JSON.stringify({ identifier: email, continueUri: 'http://localhost' }), signal: AbortSignal.timeout(10000) }); } catch(e) {} const body = { requestType: 6, email, androidInstallApp: true, canHandleCodeInApp: true, continueUrl: "https://alightcreative.com?ui_sid=0366624874&ui_sd=0", iosBundleId: "com.alightcreative.motion", androidPackageName: "com.alightcreative.motion", androidMinimumVersion: AM_CFG.ANDROID_MIN_VERSION, clientType: "CLIENT_TYPE_ANDROID" }; const res = await fetch(`${AM_CFG.IDT_BASE}/getOobConfirmationCode?key=${AM_CFG.FIREBASE_KEY}`, { method: 'POST', headers: _amHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(AM_CFG.TIMEOUT) }); const data = await res.json(); if (!res.ok || data.error) throw new Error(_amErrMsg(data)); amPremiumState.email = email; document.getElementById('am-step2').classList.remove('hidden'); r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-success">✓ Magic link berhasil dikirim, cek di Gmail di menu utama, atau di menu spam. Masih bingung cara cek nya? Cek disini saja <a href="https://vt.tiktok.com/ZSsgC5W9J/" target="_blank" rel="noopener" class="underline text-white">https://vt.tiktok.com/ZSsgC5W9J/</a></p></div>`; } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
+  async function sendAMLink() { const email = document.getElementById('am-email')?.value.trim(); if (!email) return alert('Masukkan email target!'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return alert('Format email tidak valid!'); const btn = document.querySelector('button[onclick="sendAMLink()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Mengirim...'; btn.disabled = true; } const r = document.getElementById('am-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { try { await fetch(`${AM_CFG.IDT_BASE}/createAuthUri?key=${AM_CFG.FIREBASE_KEY}`, { method: 'POST', headers: _amHeaders(), body: JSON.stringify({ identifier: email, continueUri: 'http://localhost' }), signal: AbortSignal.timeout(10000) }); } catch(e) {} const body = { requestType: 6, email, androidInstallApp: true, canHandleCodeInApp: true, continueUrl: "https://alightcreative.com?ui_sid=0366624874&ui_sd=0", iosBundleId: "com.alightcreative.motion", androidPackageName: "com.alightcreative.motion", androidMinimumVersion: AM_CFG.ANDROID_MIN_VERSION, clientType: "CLIENT_TYPE_ANDROID" }; const res = await fetch(`${AM_CFG.IDT_BASE}/getOobConfirmationCode?key=${AM_CFG.FIREBASE_KEY}`, { method: 'POST', headers: _amHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(AM_CFG.TIMEOUT) }); const data = await res.json(); if (!res.ok || data.error) throw new Error(_amErrMsg(data)); amPremiumState.email = email; document.getElementById('am-step2').classList.remove('hidden'); r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-success">Magic link berhasil dikirim, cek di Gmail di menu utama, atau di menu spam. Masih bingung cara cek nya? Cek disini saja <a href="https://vt.tiktok.com/ZSsgC5W9J/" target="_blank" rel="noopener" class="underline text-white">https://vt.tiktok.com/ZSsgC5W9J/</a></p></div>`; } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
   async function verifyAMLink() { const link = document.getElementById('am-magic-link')?.value.trim(); if (!link) return alert('Masukkan magic link dulu!'); if (!amPremiumState.email) return alert('Kirim link verifikasi dulu!'); const email = amPremiumState.email; const btn = document.querySelector('button[onclick="verifyAMLink()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Memproses...'; btn.disabled = true; } const r = document.getElementById('am-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { const code = _extractOobCode(link); if (!code) throw new Error('oobCode tidak ditemukan di link. Pastikan link valid.'); const res1 = await fetch(`${AM_CFG.IDT_BASE}/emailLinkSignin?key=${AM_CFG.FIREBASE_KEY}`, { method: 'POST', headers: _amHeaders(), body: JSON.stringify({ email, oobCode: code, clientType: 'CLIENT_TYPE_ANDROID' }), signal: AbortSignal.timeout(AM_CFG.TIMEOUT) }); const data1 = await res1.json(); if (!res1.ok || data1.error || !data1.idToken) throw new Error('Signin gagal: ' + _amErrMsg(data1)); const idToken = data1.idToken; amPremiumState.idToken = idToken; const orderId = _genOrderId(); const res2 = await fetch(AM_CFG.VFY_URL, { method: 'POST', headers: _amHeaders({ 'Authorization': 'Bearer ' + idToken, 'Firebase-Instance-Id-Token': AM_CFG.FIREBASE_INSTANCE_ID }), body: JSON.stringify({ data: { productId: AM_CFG.PRODUCT_ID, token: AM_CFG.PRODUCT_TOKEN, skuType: 'subs', orderId } }), signal: AbortSignal.timeout(AM_CFG.TIMEOUT) }); const data2 = await res2.json(); if (!res2.ok || data2.error) throw new Error('Promote gagal: ' + _amErrMsg(data2)); const _amNowStr = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-2">Status</p><table class="w-full text-sm text-white"><tbody><tr><td class="py-1 pr-3 text-zinc-400 align-top">Fitur</td><td class="py-1 font-semibold">AM Premium</td></tr><tr><td class="py-1 pr-3 text-zinc-400 align-top">Status</td><td class="py-1 font-semibold status-success">Berhasil</td></tr><tr><td class="py-1 pr-3 text-zinc-400 align-top">Date</td><td class="py-1 font-semibold">${_amNowStr}</td></tr><tr><td class="py-1 pr-3 text-zinc-400 align-top">Order Id</td><td class="py-1 font-mono font-bold select-all">${orderId}</td></tr><tr><td class="py-1 pr-3 text-zinc-400 align-top">Tiktok</td><td class="py-1"><a href="https://www.tiktok.com/@xyzyanxxc" target="_blank" rel="noopener" class="underline text-white font-semibold">@xyzyanxxc</a></td></tr></tbody></table></div>`; try { const list = JSON.parse(localStorage.getItem('iyan_am_premium') || '[]'); list.push({ email, order_id: orderId, created_at: new Date().toISOString(), by: currentUser ? currentUser.username : 'guest' }); localStorage.setItem('iyan_am_premium', JSON.stringify(list)); } catch(e) {} } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
 
   // Parser respons untuk endpoint AM Premium V2.
@@ -3306,7 +3347,7 @@
   }
 
   // ── AM PREMIUM V2 (lewat proxy backend, hindari CORS) ────────────────────
-  async function sendAMLinkV2() { const email = document.getElementById('amv2-email')?.value.trim(); if (!email) return alert('Masukkan email target!'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return alert('Format email tidak valid!'); const btn = document.querySelector('button[onclick="sendAMLinkV2()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Mengirim...'; btn.disabled = true; } const r = document.getElementById('amv2-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { const res = await fetch(AM_V2_CFG.SEND_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email }), signal: AbortSignal.timeout(AM_V2_CFG.TIMEOUT) }); const data = await _amv2Parse(res); amPremiumV2State = { email, cookie: data.cookie || null, fp: data.fp || null }; document.getElementById('amv2-step2').classList.remove('hidden'); r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-success">✓ Magic link terkirim ke ${email}. Cek inbox/spam Gmail, lalu tempel link di kolom bawah.</p></div>`; } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
+  async function sendAMLinkV2() { const email = document.getElementById('amv2-email')?.value.trim(); if (!email) return alert('Masukkan email target!'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return alert('Format email tidak valid!'); const btn = document.querySelector('button[onclick="sendAMLinkV2()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Mengirim...'; btn.disabled = true; } const r = document.getElementById('amv2-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { const res = await fetch(AM_V2_CFG.SEND_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email }), signal: AbortSignal.timeout(AM_V2_CFG.TIMEOUT) }); const data = await _amv2Parse(res); amPremiumV2State = { email, cookie: data.cookie || null, fp: data.fp || null }; document.getElementById('amv2-step2').classList.remove('hidden'); r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-success">Magic link terkirim ke ${email}. Cek inbox/spam Gmail, lalu tempel link di kolom bawah.</p></div>`; } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
   async function verifyAMLinkV2() { const link = document.getElementById('amv2-magic-link')?.value.trim(); if (!link) return alert('Masukkan magic link dulu!'); if (!amPremiumV2State.email) return alert('Kirim magic link dulu!'); if (!/^https?:\/\//i.test(link)) return alert('Link tidak valid (harus http/https).'); const { email, cookie, fp } = amPremiumV2State; const btn = document.querySelector('button[onclick="verifyAMLinkV2()"]'); const oldText = btn ? btn.textContent : ''; if (btn) { btn.textContent = '⏳ Memproses...'; btn.disabled = true; } const r = document.getElementById('amv2-result'); r.classList.remove('hidden'); r.innerHTML = skeletonCard(3); try { const res = await fetch(AM_V2_CFG.VERIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', email, magicLink: link, cookie, fp }), signal: AbortSignal.timeout(AM_V2_CFG.TIMEOUT) }); const data = await _amv2Parse(res); const u = data.userData || {}; r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-success">✓ Premium Berhasil Diaktifkan!</p><p class="text-xs text-zinc-400 mt-2">📧 ${u.email || email}</p><p class="text-xs text-zinc-400">👤 ${u.displayName || '-'}</p><p class="text-xs text-zinc-400">💎 ${u.tier || 'Alight Motion Pro VIP'}</p><p class="text-xs text-zinc-400">⏳ Aktif s/d: ${u.validUntil || '-'}</p><p class="font-mono font-bold text-sm select-all mt-1 text-white">Order ID: ${u.orderId || '-'}</p></div>`; try { const list = JSON.parse(localStorage.getItem('iyan_am_premium_v2') || '[]'); list.push({ email, order_id: u.orderId || null, created_at: new Date().toISOString(), by: currentUser ? currentUser.username : 'guest' }); localStorage.setItem('iyan_am_premium_v2', JSON.stringify(list)); } catch(e) {} amPremiumV2State = { email: null, cookie: null, fp: null }; document.getElementById('amv2-step2').classList.add('hidden'); document.getElementById('amv2-magic-link').value = ''; } catch(e) { r.innerHTML = `<div class="bg-white/5 rounded-xl p-4 border border-white/10"><p class="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Status</p><p class="font-semibold text-sm status-error">❌ ${_amFetchError(e)}</p></div>`; } finally { if (btn) { btn.textContent = oldText; btn.disabled = false; } } }
   async function findAMPreset() { const url = document.getElementById('amf-url')?.value.trim(); const result = document.getElementById('amf-result'); if (!url) return alert('Masukkan URL TikTok!'); result.classList.remove('hidden'); result.innerHTML = skeletonMedia(); try { const res = await fetch(`https://tikwm.com/api/?url=${encodeURIComponent(url)}`); const data = await res.json(); if (data.code !== 0 || !data.data) throw new Error(data.msg || 'Gagal ambil info video'); const desc = data.data.title || ''; const alightLinks = extractAlightLinks(desc); if (alightLinks.length > 0) result.innerHTML = `<div class="bg-white/5 rounded-xl p-3 border border-white/10"><p class="text-[10px] text-zinc-400 mb-2">Ditemukan ${alightLinks.length} link Alight Motion:</p>${alightLinks.map(l => `<a href="${l}" target="_blank" class="block bg-white/10 hover:bg-white/20 text-white text-xs p-2 rounded mb-1 break-all">${l}</a>`).join('')}</div>`; else result.innerHTML = `<div class="bg-white/5 rounded-xl p-3 border border-white/10 text-xs text-zinc-300 text-center">Preset tidak ditemukan di deskripsi video.</div>`; } catch (e) { result.innerHTML = `<div class="bg-white/10 border border-white/20 rounded-xl p-3 text-xs text-white text-center">❌ ${e.message}</div>`; } }
   function extractAlightLinks(text, results = []) { if (!text) return results; const regex = /https?:\/\/(?:alight(?:motion)?\.(?:link|com|app)\/[^\s]+)/gi; const matches = text.match(regex) || []; for (const m of matches) if (!results.includes(m)) results.push(m); return results; }
