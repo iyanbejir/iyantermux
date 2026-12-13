@@ -1774,7 +1774,7 @@
               <div id="am-result" class="hidden"></div>
             </div>
             <div class="sw-panel space-y-3${swHid('am','v2')}" data-k="v2">
-              <p class="text-[11px] text-zinc-400 font-semibold">Am V2 Exp 1 Nov 2027</p>
+              <p class="text-[11px] text-zinc-400 font-semibold">Am V2 Exp 1 Sept 2027</p>
               <input type="email" id="amv2-email" placeholder="Masukkan email target" class="w-full modern-input bg-input rounded-xl px-5 py-3.5 text-sm placeholder-zinc-500 text-white">
               <button onclick="sendAMLinkV2()" class="w-full btn-primary font-bold rounded-xl px-4 py-3.5 text-sm">Kirim Magic Link</button>
               <div id="amv2-step2" class="hidden space-y-3 pt-4 border-t border-white/10 mt-4">
@@ -2068,7 +2068,7 @@
       const isFav = favorites.includes(item.id);
       let devActions = '';
       if (isDeveloper) {
-        devActions = `<div class="flex gap-2 mt-3 w-full border-t border-white/10 pt-3">
+        devActions = `<div class="flex gap-2 mx-5 mb-5 mt-1 w-auto border-t border-white/10 pt-4">
             <button onclick="toggleShopStatus('${item.id}')" class="stock-act text-[10px] font-bold px-2 py-1.5 rounded bg-white/5 border border-white/10 text-white flex-1 hover:bg-white/10 transition-colors">${isSold ? 'SET OPEN' : 'SET SOLD'}</button>
             <button onclick="removeShopStock('${item.id}')" class="stock-del text-[10px] font-bold px-2 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 flex-1 hover:bg-red-500/20 transition-colors">Hapus</button>
           </div>`;
@@ -2081,21 +2081,21 @@
             <button onclick="buyID('${item.id}')" class="stock-buy flex-1 bg-white text-black hover:bg-zinc-200 font-bold rounded-lg py-2.5 text-xs transition-colors shadow-[0_0_15px_rgba(255,255,255,0.1)]">Beli Sekarang</button>
           </div>`;
       return `
-        <div class="stock-card ${isFav ? 'stock-fav' : ''} group relative bg-[#121212] border ${isFav ? 'border-yellow-500/50' : 'border-[#2a2a2a] hover:border-white/20'} rounded-xl overflow-hidden transition-all duration-300 mb-3">
-          <div class="flex flex-col p-4">
+        <div class="stock-card stock-card-glass ${isFav ? 'stock-fav' : ''} group relative rounded-2xl overflow-hidden transition-all duration-300 mb-4"${isFav ? ' style="border-color:rgba(234,179,8,.55)"' : ''}>
+          <div class="flex flex-col p-5">
             <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-3">
                   <button onclick="toggleFavorite('${item.id}')" class="p-1 -ml-1 text-lg transition-transform active:scale-75">
                       ${isFav ? '⭐' : '☆'}
                   </button>
-                  <div class="flex flex-col gap-1">
+                  <div class="flex flex-col gap-1.5">
                       <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">ID Account</span>
                       <span class="font-mono text-lg font-black ${isFav ? 'text-yellow-400' : 'text-white'} tracking-wider selection:bg-white/20">${item.id}</span>
                   </div>
               </div>
               <div class="flex items-center gap-3"><div class="flex flex-col items-end"><span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Status</span><span class="text-[10px] font-bold px-2.5 py-1 rounded-md border ${isSold ? 'stock-sold bg-red-500/5 text-red-500 border-red-500/20' : 'stock-ready bg-green-500/5 text-green-500 border-green-500/20'}">${isSold ? 'SOLD' : 'READY'}</span></div></div>
             </div>
-            <div class="mt-4">
+            <div class="mt-5">
               ${actionsRow}
             </div>
           </div>
