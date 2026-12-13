@@ -6,6 +6,12 @@ import crypto from 'node:crypto';
 const BASE = 'https://am.noxxyrorr.biz.id';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+// Kunci akses VIP (akun ini sudah VIP PRO AKTIF, fitur Custom Order ID & REST API terbuka).
+// Dengan kunci ini terpasang, server mereka OTOMATIS memakai prefix Order ID custom milik akun
+// (terbukti dari riwayat: "TTxyzyanxxc-7437") — jadi kita tidak perlu lagi membuat/mengirim
+// Order ID sendiri dari sisi kita. Cukup kirim header ini, lalu teruskan apa adanya respons mereka.
+const VIP_KEY = 'F4YK4L-100-7E32-631F';
+
 const hdr = (fp) => ({
   'Content-Type': 'application/json',
   Accept: 'application/json, text/plain, */*',
@@ -13,6 +19,7 @@ const hdr = (fp) => ({
   Referer: BASE + '/',
   'User-Agent': UA,
   'X-Device-FP': fp,
+  'X-VIP-Key': VIP_KEY,
 });
 
 async function call(path, fp, body) {
@@ -54,6 +61,7 @@ export default async function handler(req, res) {
       out = await call('/api/verify-link', fp, body);
       if (!out.data) return fail(502, out.status === 403 ? 'Server AM menolak (bot-challenge Cloudflare, HTTP 403).' : 'Respons AM bukan JSON (HTTP ' + out.status + ').');
       if (!out.data.ok) return fail(out.status >= 400 ? out.status : 400, out.data.message || 'Verifikasi gagal.');
+      // Order ID custom (format TTxyzyanxxc-XXXX) sudah otomatis dari server mereka — teruskan apa adanya.
       return res.status(200).json(out.data);
     }
 
