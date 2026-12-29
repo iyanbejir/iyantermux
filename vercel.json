@@ -4,5 +4,12 @@
       "maxDuration": 60,
       "includeFiles": "{lib/**,node_modules/onnxruntime-web/dist/**}"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/((?!maintenance\\.html).*)",
+      "destination": "/maintenance.html",
+      "permanent": false
+    }
+  ]
 }
