@@ -647,22 +647,14 @@ const r_shop = (() => {
 const getCreateClient = () => require('@supabase/supabase-js').createClient;
 
 async function handler(req, res) {
-  const binId = process.env.JSONBIN_BIN_ID;
-  const masterKey = process.env.JSONBIN_MASTER_KEY;
-  const binUrl = `https://api.jsonbin.io/v3/b/${binId}`;
-
-  if (!binId || !masterKey) {
-    return res.status(500).json({ error: 'Konfigurasi server belum diset di Vercel' });
-  }
-
   // ── ENDPOINT GET (BEBAS DIAKSES SIAPA SAJA) ──
   if (req.method === 'GET') {
     try {
-      const response = await fetch(`${binUrl}/latest`, {
-        headers: { "X-Master-Key": masterKey, "X-Bin-Meta": "false" }
-      });
-      const data = await response.json();
-      return res.status(200).json(data);
+      const db = getCreateClient()(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+      const { data, error } = await db.from('shop_data').select('data').eq('id', 1).single();
+      if (error) throw error;
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json(data.data);
     } catch (e) {
       return res.status(500).json({ error: e.message });
     }
@@ -713,21 +705,14 @@ async function handler(req, res) {
       return res.status(400).json({ error: 'Body tidak valid' });
     }
 
-    // 6. Jika lolos verifikasi, baru tembak ke JSONBin
-    try {
-      const response = await fetch(binUrl, {
-        method: "PUT", // Pakai PUT agar menimpa seluruh data
-        headers: {
-          "Content-Type": "application/json",
-          "X-Master-Key": masterKey
-        },
-        body: JSON.stringify(req.body)
-      });
-      const data = await response.json();
-      return res.status(200).json(data);
-    } catch (e) {
-      return res.status(500).json({ error: e.message });
+    // 6. Jika lolos verifikasi, simpan ke Supabase
+    const { shop, nokos } = req.body;
+    if (!Array.isArray(shop) || !Array.isArray(nokos)) {
+      return res.status(400).json({ error: 'Data stock tidak lengkap' });
     }
+    const { error } = await supabase.from('shop_data').update({ data: { shop, nokos } }).eq('id', 1).select('id').single();
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ ok: true });
   }
 
   res.setHeader('Allow', ['GET', 'PUT', 'POST']);
