@@ -1042,14 +1042,17 @@
       const r = await fetch('/api/shop');
       if (!r.ok) throw new Error("HTTP " + r.status);
       const data = await r.json();
+      if (!Array.isArray(data.shop)) throw new Error("Data stock tidak valid");
+      stockOk = true;
       // Terima format {shop:[...]} maupun {products:[...]}, dan samakan status jadi huruf kecil
       const list = Array.isArray(data.shop) ? data.shop : (Array.isArray(data.products) ? data.products : []);
       nokosStock = (Array.isArray(data.nokos) ? data.nokos : []).map(it => ({ ...it, id: String(it.id), status: String(it.status || 'open').toLowerCase() }));
       return list.map(it => ({ ...it, id: String(it.id), status: String(it.status || 'open').toLowerCase() }));
-    } catch(e) { console.error("[API] load gagal:", e); return []; }
+    } catch(e) { console.error("[API] load gagal:", e); showToast("Gagal memuat stock, coba refresh", "error"); return []; }
   }
 
   async function saveShopToJSONBin() {
+     if (!stockOk) { alert("Stock belum berhasil dimuat. Refresh dulu, data tidak disimpan."); return false; }
      try {
        // 1. Ambil token sesi dari Supabase
        const { data: { session } } = await supabaseClient.auth.getSession();
@@ -1111,6 +1114,7 @@
   let vercelAccounts = JSON.parse(localStorage.getItem('iyan_vercel')) || [];
   let iyanDeployFiles = [];
   let iyanDeployInProgress = false;
+  let stockOk = false;
   let shopStock = []; 
   let nokosStock = [];
 
